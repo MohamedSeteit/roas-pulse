@@ -74,23 +74,95 @@ interface SanitizedRoutingRules {
   adAccountIds?: string[];
 }
 
+type RoutablePlatform = 'meta' | 'snapchat' | 'tiktok' | 'google' | 'other';
+
+interface PlatformAccountRule {
+  platform: RoutablePlatform;
+  accountId: string;
+}
+
+interface SanitizedRoutingRules {
+  campaignKeywords?: string[];
+  emailSubjectKeywords?: string[];
+  adAccountIds?: string[];
+  platformAccounts?: PlatformAccountRule[];
+}
+
+function normalizePlatformName(raw?: string): RoutablePlatform | '' {
+  const val = String(raw || '').trim().toLowerCase();
+  if (!val) return '';
+  if (val.includes('meta') || val.includes('facebook') || val.includes('fb') || val.includes('ig') || val.includes('instagram')) {
+    return 'meta';
+  }
+  if (val.includes('snap')) return 'snapchat';
+  if (val.includes('tiktok') || val.includes('tt')) return 'tiktok';
+  if (val.includes('google') || val.includes('adwords') || val.includes('pmax')) return 'google';
+  if (val === 'other') return 'other';
+  return '';
+}
+
+function normalizeAccountToken(raw?: string): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^act_+/i, '')
+    .replace(/[\s-]+/g, '');
+}
+
 function sanitizeRoutingRules(raw: any): SanitizedRoutingRules | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
+
   const cleanList = (arr: any): string[] =>
     Array.isArray(arr)
-      ? Array.from(
-          new Set(
-            arr
-              .map((v) => String(v || '').trim())
-              .filter(Boolean)
-          )
-        )
+      ? Array.from(new Set(arr.map((v) => String(v || '').trim()).filter(Boolean)))
       : [];
+
+  const platformAccounts: PlatformAccountRule[] = [];
+  const seenPairs = new Set<string>();
+
+  const addPair = (platInput: any, accInput: any) => {
+    const cleanAcc = String(accInput || '').trim();
+    if (!cleanAcc) return;
+    const plat = normalizePlatformName(String(platInput || '')) || 'other';
+    const key = `${plat}:${normalizeAccountToken(cleanAcc)}`;
+    if (!seenPairs.has(key)) {
+      seenPairs.add(key);
+      platformAccounts.push({ platform: plat, accountId: cleanAcc });
+    }
+  };
+
+  // دعم مصفوفة platformAccounts إن وُجدت
+  if (Array.isArray(raw.platformAccounts)) {
+    for (const item of raw.platformAccounts) {
+      if (typeof item === 'string') {
+        const idx = item.indexOf(':');
+        if (idx > 0) {
+          addPair(item.slice(0, idx), item.slice(idx + 1));
+        } else {
+          addPair('other', item);
+        }
+      } else if (item && typeof item === 'object') {
+        addPair(item.platform, item.accountId ?? item.id);
+      }
+    }
+  }
+
+  // دعم adAccountIds سواء كانت "meta:12345" أو "12345"
+  const rawIds = cleanList(raw.adAccountIds);
+  for (const entry of rawIds) {
+    const idx = entry.indexOf(':');
+    if (idx > 0) {
+      addPair(entry.slice(0, idx), entry.slice(idx + 1));
+    } else {
+      addPair('other', entry);
+    }
+  }
 
   return {
     campaignKeywords: cleanList(raw.campaignKeywords),
     emailSubjectKeywords: cleanList(raw.emailSubjectKeywords),
-    adAccountIds: cleanList(raw.adAccountIds),
+    adAccountIds: rawIds,
+    platformAccounts,
   };
 }
 
@@ -100,35 +172,38 @@ function scoreCampaignRowForClient(
   emailSubject: string,
   accountId: string
 ): number {
-  const rules: SanitizedRoutingRules | undefined = client?.routingRules;
+  const rules: SanitizedRoutingRules | undefined = sanitizeRoutingRules(client?.routingRules);
   if (!rules) return 0;
 
   let score = 0;
+  const rowPlatform = normalizePlatformName(row.platform) || normalizePlatformName(row.campaignName);
   const rowText = `${row.campaignName || ''} ${row.adSetName || ''} ${row.adName || ''} ${row.sourceFileName || ''}`.toLowerCase();
   const subjectText = emailSubject.toLowerCase();
-  const accountText = `${accountId} ${rowText}`.toLowerCase();
+  const normalizedCombinedAccounts = normalizeAccountToken(`${accountId} ${rowText}`);
 
-  for (const rawId of rules.adAccountIds || []) {
-    const colonIdx = rawId.indexOf(':');
-    const platformPrefix = colonIdx > 0 ? rawId.slice(0, colonIdx).trim().toLowerCase() : '';
-    const cleanId = (colonIdx > 0 ? rawId.slice(colonIdx + 1) : rawId).trim().toLowerCase();
+  for (const rule of rules.platformAccounts || []) {
+    const normRuleId = normalizeAccountToken(rule.accountId);
+    if (!normRuleId) continue;
 
-    if (cleanId && accountText.includes(cleanId)) {
-      score += 5;
-      if (platformPrefix && row.platform && row.platform.toLowerCase() === platformPrefix) {
-        score += 2;
+    if (normalizedCombinedAccounts.includes(normRuleId)) {
+      if (rule.platform !== 'other' && rowPlatform) {
+        score += rowPlatform === rule.platform ? 8 : -2;
+      } else {
+        score += 5;
       }
     }
   }
+
   for (const kw of rules.emailSubjectKeywords || []) {
     if (kw && subjectText.includes(kw.toLowerCase())) score += 4;
   }
+
   for (const kw of rules.campaignKeywords || []) {
     if (kw && rowText.includes(kw.toLowerCase())) score += 3;
   }
+
   return score;
 }
-
 const app = express();
 app.set('trust proxy', 1);
 const isProd = process.env.NODE_ENV === 'production';
