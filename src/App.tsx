@@ -51,6 +51,45 @@ import {
 
 const TOKEN_STORAGE_KEY = 'roas_pulse_session_token';
 const THEME_STORAGE_KEY = 'roas_pulse_theme_mode';
+const REPORT_SETTINGS_STORAGE_KEY = 'roas_pulse_report_settings';
+const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
+
+function loadSavedReportSettings(): ReportCustomizationSettings {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || '';
+    const rawSettings = localStorage.getItem(REPORT_SETTINGS_STORAGE_KEY);
+    const parsed = rawSettings ? JSON.parse(rawSettings) : {};
+
+    return {
+      ...DEFAULT_REPORT_SETTINGS,
+      ...parsed,
+      logoUrl: parsed.logoUrl || savedLogo || undefined,
+      themeMode:
+        parsed.themeMode === 'light' || savedTheme === 'light' ? 'light' : 'dark',
+      visibleSections: {
+        ...DEFAULT_REPORT_SETTINGS.visibleSections,
+        ...(parsed.visibleSections || {}),
+      },
+    };
+  } catch {
+    return DEFAULT_REPORT_SETTINGS;
+  }
+}
+
+function persistLocalReportSettings(settings: ReportCustomizationSettings) {
+  try {
+    localStorage.setItem(REPORT_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(THEME_STORAGE_KEY, settings.themeMode);
+    if (settings.logoUrl) {
+      localStorage.setItem(LOGO_STORAGE_KEY, settings.logoUrl);
+    } else {
+      localStorage.removeItem(LOGO_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function resolveLegalRoute(pathname: string): LegalPageRoute | null {
   const clean = decodeURIComponent(pathname).toLowerCase().replace(/\/+$/, '');
@@ -160,17 +199,9 @@ function AppContent() {
   const [activeClientId, setActiveClientId] = useState<string>('');
   const [activeMonthKey, setActiveMonthKey] = useState<string>(() => getCurrentMonthKey());
   const [selectedMonthKeys, setSelectedMonthKeys] = useState<string[]>([]);
-  const [localReportSettings, setLocalReportSettings] = useState<ReportCustomizationSettings>(() => {
-    try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-      return {
-        ...DEFAULT_REPORT_SETTINGS,
-        themeMode: savedTheme === 'light' ? 'light' : 'dark',
-      };
-    } catch {
-      return DEFAULT_REPORT_SETTINGS;
-    }
-  });
+  const [localReportSettings, setLocalReportSettings] = useState<ReportCustomizationSettings>(
+    loadSavedReportSettings
+  );
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSavingMonth, setIsSavingMonth] = useState(false);
   const [statusToast, setStatusToast] = useState<{ text: string; tone: 'info' | 'error' } | null>(null);
@@ -224,7 +255,17 @@ function AppContent() {
 
   const isAggregatedView = selectedMonthKeys.length > 1;
 
-  const reportSettings = activeClient?.reportSettings || localReportSettings;
+  const reportSettings = useMemo<ReportCustomizationSettings>(() => {
+    if (activeClient?.reportSettings) {
+      return {
+        ...DEFAULT_REPORT_SETTINGS,
+        ...activeClient.reportSettings,
+        logoUrl: activeClient.reportSettings.logoUrl || localReportSettings.logoUrl,
+      };
+    }
+    return localReportSettings;
+  }, [activeClient, localReportSettings]);
+
   const themeMode: ThemeMode = reportSettings.themeMode === 'light' ? 'light' : 'dark';
   const targetCpa = reportSettings.targetCpa || 60;
 
@@ -264,11 +305,22 @@ function AppContent() {
     (client: ClientProfile, preferredMonth?: string) => {
       setActiveClientId(client.id);
       setCurrency(client.currency || 'ر.س');
-      setLocalReportSettings({
+
+      let fallbackLogo = '';
+      try {
+        fallbackLogo = localStorage.getItem(LOGO_STORAGE_KEY) || '';
+      } catch {
+        // ignore
+      }
+
+      const mergedSettings: ReportCustomizationSettings = {
         ...DEFAULT_REPORT_SETTINGS,
         ...(client.reportSettings || {}),
+        logoUrl: client.reportSettings?.logoUrl || fallbackLogo || undefined,
         themeMode: client.reportSettings?.themeMode === 'light' ? 'light' : 'dark',
-      });
+      };
+      setLocalReportSettings(mergedSettings);
+      persistLocalReportSettings(mergedSettings);
 
       const monthKeys = Object.keys(client.months || {}).sort();
       const targetMonth =
@@ -735,7 +787,9 @@ function AppContent() {
     nextCurrency: string
   ) => {
     setLocalReportSettings(nextSettings);
+    persistLocalReportSettings(nextSettings);
     setCurrency(nextCurrency);
+
     if (user && activeClient) {
       const res = await fetch(`/api/clients/${activeClient.id}`, {
         method: 'PUT',
@@ -754,10 +808,10 @@ function AppContent() {
         setClients((prev) =>
           prev.map((c) => (c.id === data.client.id ? data.client : c))
         );
-        showToast('تم حفظ تخصيص التقرير والمظهر للعميل.');
+        showToast('تم حفظ تخصيص التقرير واللوجو والمظهر للعميل.');
       }
     } else {
-      showToast('تم تطبيق تخصيص التقرير والمظهر.');
+      showToast('تم حفظ وتطبيق تخصيص التقرير واللوجو والمظهر.');
     }
   };
 
@@ -990,12 +1044,14 @@ function AppContent() {
     if (isAggregatedView) {
       const storedCount = activeClient ? Object.keys(activeClient.months || {}).length : 0;
       if (storedCount > 0 && selectedMonthKeys.length === storedCount) {
-        return `إجمالي كافة الشهور (${storedCount} شهور)`;
+        return isEn
+          ? `All Stored Months (${storedCount} months)`
+          : `إجمالي كافة الشهور (${storedCount} شهور)`;
       }
       return selectedMonthKeys.map((k) => formatMonthLabelAr(k)).join(' + ');
     }
     return formatMonthLabelAr(activeMonthKey);
-  }, [isAggregatedView, activeClient, selectedMonthKeys, activeMonthKey]);
+  }, [isAggregatedView, activeClient, selectedMonthKeys, activeMonthKey, isEn]);
 
   const legalRoute = resolveLegalRoute(currentPath);
   if (legalRoute) {
@@ -1027,7 +1083,7 @@ function AppContent() {
           onOpenIntegrations={() => setIsIntegrationsOpen(true)}
           themeMode={themeMode}
           onToggleTheme={handleToggleTheme}
-          logoUrl={(reportSettings as any).logoUrl}
+          logoUrl={reportSettings.logoUrl}
           selectedPlatform={selectedPlatform}
           onSelectPlatform={setSelectedPlatform}
           dateRange={dateRange}
@@ -1045,7 +1101,7 @@ function AppContent() {
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
             <div
               role="status"
-              className={`rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between ${
+              className={`rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between shadow-sm ${
                 statusToast.tone === 'error'
                   ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
                   : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
@@ -1094,16 +1150,20 @@ function AppContent() {
 
           {/* Clean Empty State for Authenticated Users with Zero Campaigns */}
           {user && campaigns.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-8 sm:p-12 text-center space-y-5">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
+            <div className="rounded-2xl border-2 border-dashed border-indigo-200 dark:border-indigo-500/30 bg-gradient-to-br from-white via-indigo-50/30 to-purple-50/30 dark:from-slate-900/90 dark:via-slate-900/70 dark:to-indigo-950/30 p-8 sm:p-12 text-center space-y-5 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/25">
                 <Sparkles className="w-7 h-7" />
               </div>
               <div className="max-w-lg mx-auto space-y-2">
                 <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  أهلاً بك في مساحة عملك، {user.name}!
+                  {isEn
+                    ? `Welcome to your workspace, ${user.name}!`
+                    : `أهلاً بك في مساحة عملك، ${user.name}!`}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  لوحتك نظيفة وجاهزة الآن لاستقبال بيانات حملاتك الفعلية من سناب شات، تيك توك، ميتا، وجوجل. ارفع أول ملف تقرير أو اربط شيت جوجل للبدء فوراً.
+                  {isEn
+                    ? 'Your dashboard is clean and ready for your real Snapchat, TikTok, Meta, and Google campaign reports. Upload a CSV/Excel file or sync Google Sheets / Gmail to begin.'
+                    : 'لوحتك نظيفة وجاهزة الآن لاستقبال بيانات حملاتك الفعلية من سناب شات، تيك توك، ميتا، وجوجل. ارفع أول ملف تقرير أو اربط شيت جوجل / Gmail للبدء فوراً.'}
                 </p>
               </div>
 
@@ -1111,23 +1171,31 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => setIsUploadModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>ارفع أول ملف CSV</span>
+                  <span>{isEn ? 'Upload First CSV / Excel' : 'ارفع أول ملف CSV / Excel'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsIntegrationsOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer"
                 >
                   <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>اربط Google Sheets</span>
+                  <span>{isEn ? 'Connect Google Sheets / Gmail' : 'اربط Google Sheets / Gmail'}</span>
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-500 dark:text-slate-500">
-                تحتاج لتجربة سريعة أولاً؟ يمكنك تحميل <strong>عينة البيانات</strong> من الشريط العلوي في أي وقت.
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isEn ? (
+                  <>
+                    Need a quick preview first? Load the <strong>Demo Dataset</strong> from the top bar anytime.
+                  </>
+                ) : (
+                  <>
+                    تحتاج لتجربة سريعة أولاً؟ يمكنك تحميل <strong>عينة البيانات</strong> من الشريط العلوي في أي وقت.
+                  </>
+                )}
               </p>
             </div>
           ) : (
