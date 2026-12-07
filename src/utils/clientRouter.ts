@@ -94,7 +94,10 @@ export function routeCampaignRowsToClients(
   const preparedClients = clients.map((client) => ({
     client,
     accountIds: (client.routingRules?.adAccountIds || [])
-      .map(normalizeMatchText)
+      .map((val) => {
+        const idx = val.indexOf(':');
+        return normalizeMatchText(idx > 0 ? val.slice(idx + 1) : val);
+      })
       .filter(Boolean),
     subjectKeywords: (client.routingRules?.emailSubjectKeywords || [])
       .map(normalizeMatchText)
