@@ -1,589 +1,654 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  Upload,
-  Download,
-  Printer,
-  Sparkles,
-  BarChart3,
-  Layers,
-  Calendar,
-  UserCheck,
-  Crown,
-  Globe,
+  Users,
+  Plus,
+  CalendarRange,
+  Save,
+  Check,
+  TrendingUp,
+  TrendingDown,
   SlidersHorizontal,
-  Link2,
+  Plug,
+  Trash2,
+  Building2,
+  Sparkles,
+  Lock,
   Sun,
   Moon,
-  ChevronDown,
-  ChevronUp,
+  Layers,
+  CheckSquare,
+  Square,
 } from 'lucide-react';
-import type { AdPlatform, TrialStatusInfo, UserAccountPublic } from '../types/campaign';
+import type {
+  ClientProfile,
+  MonthOverMonthComparison,
+  MonthlyTrendPoint,
+  ThemeMode,
+} from '../types/campaign';
+import { formatMonthLabelAr } from '../utils/clientAnalytics';
 import { useLanguage } from '../context/LanguageContext';
 
-const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
-const DEFAULT_LOGO_PATH = '/logo.png';
-
-interface HeaderProps {
-  onOpenUpload: () => void;
-  onLoadDemo: () => void;
-  onDownloadSample: () => void;
-  onOpenPrintReport: () => void;
-  onOpenAuthModal: (tab?: 'register' | 'login' | 'billing') => void;
-  onOpenCustomizer?: () => void;
-  onOpenIntegrations?: () => void;
-  selectedPlatform: AdPlatform | 'all';
-  onSelectPlatform: (platform: AdPlatform | 'all') => void;
-  dateRange: { start: string; end: string };
-  onDateChange: (range: { start: string; end: string }) => void;
+interface ClientWorkspaceBarProps {
+  isAuthenticated: boolean;
+  clients: ClientProfile[];
+  activeClient: ClientProfile | null;
+  activeMonthKey: string;
+  selectedMonthKeys: string[];
+  isAggregatedView: boolean;
   currency: string;
-  onCurrencyChange: (curr: string) => void;
-  availableDates: string[];
-  brandName?: string;
-  logoUrl?: string;
-  themeMode?: 'light' | 'dark';
-  onToggleTheme?: () => void;
-  user: UserAccountPublic | null;
-  trial: TrialStatusInfo | null;
+  hasUnsavedChanges: boolean;
+  isSavingMonth: boolean;
+  themeMode: ThemeMode;
+  onToggleTheme: () => void;
+  momComparison: MonthOverMonthComparison | null;
+  monthlySeries: MonthlyTrendPoint[];
+  onSelectClient: (clientId: string) => void;
+  onCreateClient: (payload: {
+    name: string;
+    industry: string;
+    currency: string;
+    monthlyBudget: number;
+    notes: string;
+  }) => Promise<void>;
+  onDeleteClient: (clientId: string) => Promise<void>;
+  onSelectMonth: (monthKey: string) => void;
+  onSelectAllMonths: () => void;
+  onToggleMonthInGroup: (monthKey: string) => void;
+  onSaveMonth: () => Promise<void>;
+  onOpenCustomizer: () => void;
+  onOpenIntegrations: () => void;
+  onOpenAuthModal: (tab?: 'register' | 'login' | 'billing') => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({
-  onOpenUpload,
-  onLoadDemo,
-  onDownloadSample,
-  onOpenPrintReport,
-  onOpenAuthModal,
-  onOpenCustomizer,
-  onOpenIntegrations,
-  selectedPlatform,
-  onSelectPlatform,
-  dateRange,
-  onDateChange,
+export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
+  isAuthenticated,
+  clients,
+  activeClient,
+  activeMonthKey,
+  selectedMonthKeys,
+  isAggregatedView,
   currency,
-  onCurrencyChange,
-  availableDates,
-  brandName,
-  logoUrl,
+  hasUnsavedChanges,
+  isSavingMonth,
   themeMode,
   onToggleTheme,
-  user,
-  trial,
+  momComparison,
+  monthlySeries,
+  onSelectClient,
+  onCreateClient,
+  onDeleteClient,
+  onSelectMonth,
+  onSelectAllMonths,
+  onToggleMonthInGroup,
+  onSaveMonth,
+  onOpenCustomizer,
+  onOpenIntegrations,
+  onOpenAuthModal,
 }) => {
-  const { isEn, toggleLang } = useLanguage();
-  const [storedLogo, setStoredLogo] = useState<string>(() => {
+  const { isEn } = useLanguage();
+  const [showNewClientForm, setShowNewClientForm] = useState(false);
+  const [showNewMonthInput, setShowNewMonthInput] = useState(false);
+  const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
+  const [newMonthKey, setNewMonthKey] = useState('2026-12');
+  const [newName, setNewName] = useState('');
+  const [newIndustry, setNewIndustry] = useState(isEn ? 'E-Commerce' : 'تجارة إلكترونية');
+  const [newCurrency, setNewCurrency] = useState('ر.س');
+  const [newBudget, setNewBudget] = useState('5000');
+  const [newNotes, setNewNotes] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+
+  const storedMonthKeys = activeClient
+    ? Object.keys(activeClient.months || {}).sort()
+    : [];
+  const allMonthKeys = Array.from(
+    new Set([...storedMonthKeys, ...(isAggregatedView ? [] : [activeMonthKey])])
+  ).sort();
+
+  const formatMonthDisplay = (mk: string) => {
+    if (!isEn) return formatMonthLabelAr(mk);
+    const [year, month] = mk.split('-');
+    const date = new Date(Number(year), Number(month) - 1, 1);
+    if (Number.isNaN(date.getTime())) return mk;
+    return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    setIsCreating(true);
     try {
-      return localStorage.getItem(LOGO_STORAGE_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
-  const [imgFailed, setImgFailed] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  const [isDarkLocal, setIsDarkLocal] = useState<boolean>(() =>
-    typeof document !== 'undefined'
-      ? document.documentElement.classList.contains('dark')
-      : true
-  );
-
-  useEffect(() => {
-    const syncLogo = () => {
-      try {
-        const latest = localStorage.getItem(LOGO_STORAGE_KEY) || '';
-        setStoredLogo(latest);
-        setImgFailed(false);
-      } catch {
-        // ignore
-      }
-    };
-    window.addEventListener('roas-logo-updated', syncLogo);
-    window.addEventListener('storage', syncLogo);
-    return () => {
-      window.removeEventListener('roas-logo-updated', syncLogo);
-      window.removeEventListener('storage', syncLogo);
-    };
-  }, []);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [logoUrl]);
-
-  const activeLogo = !imgFailed ? logoUrl || storedLogo || DEFAULT_LOGO_PATH : '';
-  const effectiveDark = themeMode ? themeMode === 'dark' : isDarkLocal;
-
-  const handleThemeClick = () => {
-    if (onToggleTheme) {
-      onToggleTheme();
-    } else {
-      const nextDark = !isDarkLocal;
-      setIsDarkLocal(nextDark);
-      document.documentElement.classList.toggle('dark', nextDark);
-      try {
-        localStorage.setItem('roas_pulse_theme_mode', nextDark ? 'dark' : 'light');
-      } catch {
-        // ignore
-      }
+      await onCreateClient({
+        name: newName.trim(),
+        industry: newIndustry.trim(),
+        currency: newCurrency,
+        monthlyBudget: Number(newBudget) || 0,
+        notes: newNotes.trim(),
+      });
+      setNewName('');
+      setNewNotes('');
+      setShowNewClientForm(false);
+    } finally {
+      setIsCreating(false);
     }
   };
 
-  const platforms = [
-    { id: 'all', label: isEn ? 'All' : 'الكل', fullLabel: isEn ? 'All Channels' : 'كافة المنصات' },
-    { id: 'snapchat', label: isEn ? 'Snapchat' : 'سناب', fullLabel: isEn ? 'Snapchat' : 'سناب شات' },
-    { id: 'tiktok', label: isEn ? 'TikTok' : 'تيك توك', fullLabel: isEn ? 'TikTok' : 'تيك توك' },
-    { id: 'meta', label: 'Meta', fullLabel: isEn ? 'Meta (IG & FB)' : 'ميتا (IG & FB)' },
-    { id: 'google', label: 'Google', fullLabel: isEn ? 'Google Ads' : 'إعلانات جوجل' },
-  ];
+  const renderDeltaBadge = (val: number | null, invertGood = false) => {
+    if (val === null) return <span className="text-[10px] text-slate-400 dark:text-slate-500">—</span>;
+    const isPositive = val >= 0;
+    const isGood = invertGood ? val <= 0 : val >= 0;
+    return (
+      <span
+        className={`inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded tabular-nums shrink-0 ${
+          isGood
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+        }`}
+      >
+        {isPositive ? <TrendingUp className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> : <TrendingDown className="w-2.5 h-2.5 sm:w-3 sm:h-3" />}
+        {isPositive ? '+' : ''}
+        {val}%
+      </span>
+    );
+  };
 
   return (
-    <header className="border-b border-slate-200/90 dark:border-indigo-500/20 bg-white/95 dark:bg-slate-950/90 backdrop-blur-xl sticky top-0 z-30 no-print transition-all shadow-sm dark:shadow-indigo-950/20">
-      {/* Top Executive Gradient Accent Line */}
-      <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400" />
-
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 lg:py-3.5">
-        {/* Top Row: Clean Single Line on Mobile, Full Toolbar on Desktop */}
-        <div className="flex items-center justify-between gap-2">
-          {/* Brand Logo (Transparent PNG without white box) & Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={onOpenCustomizer}
-              title={
-                isEn
-                  ? 'Click to upload or customize your brand logo'
-                  : 'اضغط لرفع أو تخصيص شعار العلامة التجارية'
-              }
-              className={`group relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center overflow-hidden shrink-0 transition-transform hover:scale-105 cursor-pointer ${
-                activeLogo
-                  ? 'bg-transparent'
-                  : 'bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 shadow-lg shadow-indigo-500/25 ring-1 ring-white/25'
-              }`}
-            >
-              {activeLogo ? (
-                <img
-                  src={activeLogo}
-                  alt={brandName || 'Brand Logo'}
-                  onError={() => setImgFailed(true)}
-                  className="w-full h-full object-contain bg-transparent"
-                />
-              ) : (
-                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-white drop-shadow-sm" />
-              )}
-            </button>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <h1 className="text-base sm:text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-purple-200 bg-clip-text text-transparent font-sans truncate">
-                  {brandName || 'ROAS Pulse'}
-                </h1>
-                <span className="hidden sm:inline-flex text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-gradient-to-r from-indigo-500/15 via-purple-500/15 to-pink-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap shrink-0">
-                  {isEn ? 'AI Ad Intelligence' : 'ذكاء اصطناعي إعلاني'}
-                </span>
-              </div>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
-                {isEn
-                  ? 'ROAS & CPA Analytics Dashboard (Snapchat • TikTok • Meta • Google)'
-                  : 'لوحة تحليلات العائد وثمن البيعة (سناب شات • تيك توك • ميتا • جوجل)'}
-              </p>
-            </div>
+    <section
+      aria-label={isEn ? 'Client Management & Monthly Tracking' : 'إدارة العملاء والمتابعة الشهرية'}
+      className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/75 p-3 sm:p-4 space-y-2.5 sm:space-y-3 shadow-sm dark:shadow-lg transition-colors"
+    >
+      {/* Top Row: Compact Single Row on Mobile */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 w-full lg:w-auto">
+          <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1.5 rounded-xl shrink-0">
+            <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{isEn ? 'Client Workspace:' : 'مساحة العملاء:'}</span>
           </div>
 
-          {/* Mobile Compact Quick Bar (< lg) */}
-          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenUpload}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm cursor-pointer whitespace-nowrap"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>{isEn ? 'CSV' : 'رفع CSV'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleThemeClick}
-              aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700/80 cursor-pointer"
-            >
-              {effectiveDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileToolsOpen((v) => !v)}
-              aria-expanded={mobileToolsOpen}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                mobileToolsOpen
-                  ? 'bg-indigo-600 text-white border-indigo-500'
-                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80'
-              }`}
-            >
-              <span>{isEn ? 'Tools' : 'الأدوات'}</span>
-              {mobileToolsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-
-          {/* Desktop Action Buttons (lg+) */}
-          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleThemeClick}
-              title={
-                effectiveDark
-                  ? isEn
-                    ? 'Switch to Light Mode'
-                    : 'التبديل للوضع الفاتح'
-                  : isEn
-                  ? 'Switch to Dark Mode'
-                  : 'التبديل للوضع الغامق'
-              }
-              aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
-              className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-amber-50 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shrink-0"
-            >
-              {effectiveDark ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-600" />
-              )}
-            </button>
-
-            {onOpenCustomizer && (
-              <button
-                type="button"
-                onClick={onOpenCustomizer}
-                title={isEn ? 'Logo & Brand Settings' : 'إعدادات اللوجو وتخصيص التقرير'}
-                aria-label={isEn ? 'Logo & Brand Settings' : 'إعدادات اللوجو وتخصيص التقرير'}
-                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shrink-0"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            )}
-
-            {onOpenIntegrations && (
-              <button
-                type="button"
-                onClick={onOpenIntegrations}
-                title={isEn ? 'Google Sheets & Gmail Integrations' : 'الربط التلقائي مع Google Sheets و Gmail'}
-                aria-label={isEn ? 'Integrations' : 'الربط التلقائي'}
-                className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-50 dark:hover:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shrink-0"
-              >
-                <Link2 className="w-4 h-4" />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleLang}
-              title={isEn ? 'التبديل إلى اللغة العربية' : 'Switch to English'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800/90 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>{isEn ? 'عربي' : 'EN'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onOpenAuthModal(user ? 'billing' : 'register')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                user && trial?.status === 'active'
-                  ? 'bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35 hover:from-emerald-500/25 hover:to-teal-500/25'
-                  : user && trial?.status === 'expired'
-                  ? 'bg-gradient-to-r from-rose-500/15 to-orange-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40 hover:from-rose-500/25 hover:to-orange-500/25'
-                  : 'bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-yellow-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35 hover:from-amber-500/25 hover:to-orange-500/25'
-              }`}
-            >
-              {user && trial?.status === 'active' ? (
-                <>
-                  <Crown className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>{isEn ? 'Pro • $2.95/mo' : 'Pro • $2.95/شهر'}</span>
-                </>
-              ) : user && trial ? (
-                <>
-                  <UserCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-                  <span>
-                    {trial.status === 'expired'
-                      ? isEn
-                        ? 'Trial Expired • Upgrade $2.95'
-                        : 'انتهى الشهر المجاني • ترقية $2.95'
-                      : isEn
-                      ? `Free Trial (${trial.daysRemaining}d left)`
-                      : `تجربة مجانية (${trial.daysRemaining} يوم)`}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
-                  <span>{isEn ? '1-Month Free ($2.95/mo)' : 'شهر مجاني بالايميل ($2.95/شهر)'}</span>
-                </>
-              )}
-            </button>
-
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-1 text-xs whitespace-nowrap shrink-0">
-              <span className={`text-slate-500 dark:text-slate-400 ${isEn ? 'mr-1' : 'ml-1'}`}>
-                {isEn ? 'Currency:' : 'العملة:'}
-              </span>
+          {isAuthenticated && activeClient ? (
+            <>
               <select
-                aria-label={isEn ? 'Currency' : 'العملة المستخدمة'}
-                value={currency}
-                onChange={(e) => onCurrencyChange(e.target.value)}
-                className="bg-transparent text-slate-900 dark:text-slate-200 font-semibold focus:outline-none cursor-pointer"
+                aria-label={isEn ? 'Select Client' : 'اختر العميل'}
+                value={activeClient.id}
+                onChange={(e) => {
+                  setIsMultiSelectMode(false);
+                  onSelectClient(e.target.value);
+                }}
+                className="flex-1 sm:flex-initial min-w-0 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer truncate"
               >
-                <option value="ر.س" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">ر.س (SAR)</option>
-                <option value="$" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">$ (USD)</option>
-                <option value="د.إ" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">د.إ (AED)</option>
-                <option value="د.ك" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">د.ك (KWD)</option>
-                <option value="ج.م" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">ج.م (EGP)</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    {c.name} ({Object.keys(c.months || {}).length} {isEn ? 'mos' : 'أشهر'})
+                  </option>
+                ))}
               </select>
-            </div>
-
-            <button
-              type="button"
-              onClick={onLoadDemo}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-100 dark:hover:bg-indigo-600/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              title={isEn ? 'Load sample campaign data' : 'تحميل عينة بياناتك الحالية (سناب شات وتيك توك)'}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onDownloadSample}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              title={isEn ? 'Download ready CSV template' : 'تحميل نموذج ملف CSV جاهز'}
-            >
-              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenUpload}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:via-violet-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-600/25 ring-1 ring-white/15 transition-all cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Upload CSV' : 'رفع ملف CSV'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenPrintReport}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-emerald-500/15 to-teal-500/15 hover:from-emerald-500/25 hover:to-teal-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/35 transition-all cursor-pointer whitespace-nowrap shrink-0"
-              title={isEn ? 'Export executive report to Print or PDF' : 'تصدير التقرير التنفيذي للطباعة أو PDF'}
-            >
-              <Printer className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{isEn ? 'Export PDF' : 'تصدير PDF'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Expandable Drawer (Hidden by default so mobile screen stays airy) */}
-        {mobileToolsOpen && (
-          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-xs animate-in fade-in duration-150">
-            {/* Date Range Row on Mobile */}
-            <div className="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
-              <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                <span>{isEn ? 'Date:' : 'الفترة:'}</span>
-              </span>
-              {availableDates.length > 0 ? (
-                <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-200 text-[11px]">
-                  <input
-                    type="date"
-                    aria-label={isEn ? 'Start Date' : 'تاريخ البداية'}
-                    value={dateRange.start}
-                    onChange={(e) => onDateChange({ ...dateRange, start: e.target.value })}
-                    className="bg-transparent focus:outline-none"
-                  />
-                  <span className="text-slate-400">→</span>
-                  <input
-                    type="date"
-                    aria-label={isEn ? 'End Date' : 'تاريخ النهاية'}
-                    value={dateRange.end}
-                    onChange={(e) => onDateChange({ ...dateRange, end: e.target.value })}
-                    className="bg-transparent focus:outline-none"
-                  />
-                </div>
-              ) : (
-                <span className="text-slate-500 text-[11px]">
-                  {isEn ? 'Upload CSV first' : 'ارفع ملفاً أولاً'}
-                </span>
-              )}
-            </div>
-
-            {/* Currency & Language Row */}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
-                <span className="text-slate-500 dark:text-slate-400">{isEn ? 'Currency:' : 'العملة:'}</span>
-                <select
-                  aria-label={isEn ? 'Currency' : 'العملة المستخدمة'}
-                  value={currency}
-                  onChange={(e) => onCurrencyChange(e.target.value)}
-                  className="bg-transparent text-slate-900 dark:text-white font-bold focus:outline-none"
-                >
-                  <option value="ر.س" className="bg-white dark:bg-slate-900">ر.س (SAR)</option>
-                  <option value="$" className="bg-white dark:bg-slate-900">$ (USD)</option>
-                  <option value="د.إ" className="bg-white dark:bg-slate-900">د.إ (AED)</option>
-                  <option value="د.ك" className="bg-white dark:bg-slate-900">د.ك (KWD)</option>
-                  <option value="ج.م" className="bg-white dark:bg-slate-900">ج.م (EGP)</option>
-                </select>
-              </div>
 
               <button
                 type="button"
-                onClick={toggleLang}
-                className="flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 font-bold text-slate-800 dark:text-slate-200 cursor-pointer"
+                onClick={() => setShowNewClientForm((v) => !v)}
+                title={isEn ? 'New Client' : 'عميل جديد'}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer shrink-0"
               >
-                <Globe className="w-3.5 h-3.5 text-indigo-500" />
-                <span>{isEn ? 'التبديل للعربية' : 'Switch to English'}</span>
-              </button>
-            </div>
-
-            {/* 2-Column Clean Action Grid */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileToolsOpen(false);
-                  onOpenPrintReport();
-                }}
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Export PDF' : 'تصدير PDF'}</span>
+                <Plus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span className="hidden sm:inline">{isEn ? 'New Client' : 'عميل جديد'}</span>
               </button>
 
-              {onOpenIntegrations && (
+              {/* Mobile Save Button directly inline so it doesn't wrap */}
+              {!isAggregatedView && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setMobileToolsOpen(false);
-                    onOpenIntegrations();
-                  }}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 cursor-pointer"
-                >
-                  <Link2 className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Gmail & Sheets' : 'ربط Gmail و Sheets'}</span>
-                </button>
-              )}
-
-              {onOpenCustomizer && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileToolsOpen(false);
-                    onOpenCustomizer();
-                  }}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Customize Logo' : 'تخصيص اللوجو'}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileToolsOpen(false);
-                  onLoadDemo();
-                }}
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileToolsOpen(false);
-                  onDownloadSample();
-                }}
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-medium bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileToolsOpen(false);
-                  onOpenAuthModal(user ? 'billing' : 'register');
-                }}
-                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-pointer"
-              >
-                <Crown className="w-3.5 h-3.5" />
-                <span>
-                  {user && trial?.status === 'active'
-                    ? 'Pro • $2.95/mo'
-                    : isEn
-                    ? 'Account / Trial'
-                    : 'الحساب والاشتراك'}
-                </span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Filters Bar: Single Horizontal Scrollable Pill Strip on Mobile */}
-        <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full lg:w-auto">
-            <span className={`hidden sm:flex text-slate-500 dark:text-slate-400 font-medium items-center gap-1 shrink-0 ${isEn ? 'mr-1' : 'ml-1'}`}>
-              <Layers className="w-3.5 h-3.5 text-indigo-500" />
-              {isEn ? 'Channel:' : 'المنصة:'}
-            </span>
-
-            {platforms.map((p) => {
-              const active = selectedPlatform === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => onSelectPlatform(p.id as AdPlatform | 'all')}
-                  className={`px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
-                    active
-                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/30'
-                      : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60'
+                  onClick={onSaveMonth}
+                  disabled={isSavingMonth}
+                  className={`lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                    hasUnsavedChanges
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                   }`}
                 >
-                  <span className="sm:hidden">{p.label}</span>
-                  <span className="hidden sm:inline">{p.fullLabel}</span>
+                  {hasUnsavedChanges ? <Save className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                  <span>{hasUnsavedChanges ? (isEn ? 'Save' : 'حفظ') : isEn ? 'Saved' : 'محفوظ'}</span>
                 </button>
-              );
-            })}
-          </div>
+              )}
 
-          {/* Desktop Date Range (Mobile date range is cleanly inside Tools drawer) */}
-          <div className="hidden lg:flex items-center gap-2 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 rounded-lg px-2.5 py-1 shrink-0">
-            <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-            <span className="text-slate-500 dark:text-slate-400">
-              {isEn ? 'Range:' : 'الفترة:'}
-            </span>
-            {availableDates.length > 0 ? (
-              <div className="flex items-center gap-1.5 text-slate-800 dark:text-slate-200">
-                <input
-                  type="date"
-                  aria-label={isEn ? 'Start Date' : 'تاريخ البداية'}
-                  value={dateRange.start}
-                  onChange={(e) => onDateChange({ ...dateRange, start: e.target.value })}
-                  className="bg-transparent text-slate-900 dark:text-slate-200 focus:outline-none cursor-pointer"
-                />
-                <span className="text-slate-400 dark:text-slate-500">
-                  {isEn ? 'to' : 'إلى'}
-                </span>
-                <input
-                  type="date"
-                  aria-label={isEn ? 'End Date' : 'تاريخ النهاية'}
-                  value={dateRange.end}
-                  onChange={(e) => onDateChange({ ...dateRange, end: e.target.value })}
-                  className="bg-transparent text-slate-900 dark:text-slate-200 focus:outline-none cursor-pointer"
-                />
-              </div>
-            ) : (
-              <span className="text-slate-500">
-                {isEn ? 'Upload a file to select dates' : 'يرجى رفع ملف لبدء التحديد'}
+              {clients.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteClient(activeClient.id)}
+                  title={isEn ? 'Delete this client' : 'حذف هذا العميل'}
+                  aria-label={isEn ? 'Delete current client' : 'حذف العميل الحالي'}
+                  className="p-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition-all cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              <span className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                {isEn
+                  ? 'Preview Mode — Sign up to save client data'
+                  : 'وضع المعاينة — سجّل لحفظ بيانات كل عميل'}
               </span>
+              <button
+                type="button"
+                onClick={() => onOpenAuthModal('register')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm cursor-pointer shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isEn ? '1-Month Free' : 'شهر مجاني'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Right Controls (Hidden on mobile because they live cleanly in Header Tools) */}
+        <div className="hidden lg:flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+          >
+            {themeMode === 'dark' ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isEn ? 'Light Theme' : 'ثيم فاتح'}</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <span>{isEn ? 'Dark Theme' : 'ثيم غامق'}</span>
+              </>
             )}
-          </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCustomizer}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            <span>{isEn ? 'Customize Report' : 'تخصيص التقرير'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenIntegrations}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-50 dark:bg-slate-800 hover:bg-cyan-100 dark:hover:bg-slate-700 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-500/30 transition-all cursor-pointer"
+          >
+            <Plug className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
+            <span>{isEn ? 'Integrations (Sheets & Webhook)' : 'ربط الأدوات (Sheets & Webhook)'}</span>
+          </button>
+
+          {isAuthenticated ? (
+            isAggregatedView ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                <Layers className="w-3.5 h-3.5" />
+                <span>
+                  {isEn
+                    ? `Aggregated (${selectedMonthKeys.length} mos)`
+                    : `عرض مجمّع (${selectedMonthKeys.length} شهور)`}
+                </span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={onSaveMonth}
+                disabled={isSavingMonth}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  hasUnsavedChanges
+                    ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/30'
+                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'
+                }`}
+              >
+                {hasUnsavedChanges ? <Save className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+                <span>
+                  {isSavingMonth
+                    ? isEn
+                      ? 'Saving...'
+                      : 'جاري الحفظ...'
+                    : hasUnsavedChanges
+                    ? isEn
+                      ? `Save ${formatMonthDisplay(activeMonthKey)}`
+                      : `حفظ بيانات ${formatMonthDisplay(activeMonthKey)}`
+                    : isEn
+                    ? `Saved (${formatMonthDisplay(activeMonthKey)})`
+                    : `محفوظ (${formatMonthDisplay(activeMonthKey)})`}
+                </span>
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenAuthModal('register')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
+              <span>{isEn ? 'Save Client' : 'حفظ العميل'}</span>
+            </button>
+          )}
         </div>
       </div>
-    </header>
+
+      {/* Inline New Client Form */}
+      {showNewClientForm && isAuthenticated && (
+        <form
+          onSubmit={handleCreateSubmit}
+          className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-indigo-200 dark:border-indigo-500/30 p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"
+        >
+          <div>
+            <label className="text-slate-600 dark:text-slate-400 block mb-1">
+              {isEn ? 'Client / Store Name *' : 'اسم العميل / المتجر *'}
+            </label>
+            <input
+              type="text"
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder={isEn ? 'e.g., Atyaf Perfumes' : 'مثال: متجر أطياف للعطور'}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="text-slate-600 dark:text-slate-400 block mb-1">
+              {isEn ? 'Industry / Niche' : 'النشاط / القطاع'}
+            </label>
+            <input
+              type="text"
+              value={newIndustry}
+              onChange={(e) => setNewIndustry(e.target.value)}
+              placeholder={isEn ? 'E-Commerce / Beauty' : 'تجارة إلكترونية / عطور'}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="text-slate-600 dark:text-slate-400 block mb-1">
+              {isEn ? 'Currency' : 'العملة'}
+            </label>
+            <select
+              value={newCurrency}
+              onChange={(e) => setNewCurrency(e.target.value)}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none"
+            >
+              <option value="ر.س">ر.س (SAR)</option>
+              <option value="$">$ (USD)</option>
+              <option value="د.إ">د.إ (AED)</option>
+              <option value="د.ك">د.ك (KWD)</option>
+              <option value="ج.م">ج.م (EGP)</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-slate-600 dark:text-slate-400 block mb-1">
+              {isEn ? 'Monthly Budget' : 'الميزانية الشهرية'}
+            </label>
+            <input
+              type="number"
+              min="0"
+              value={newBudget}
+              onChange={(e) => setNewBudget(e.target.value)}
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none"
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="flex-1 px-3 py-1.5 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+            >
+              {isCreating ? (isEn ? 'Creating...' : 'جاري الإنشاء...') : isEn ? 'Add Client' : 'إضافة العميل'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNewClientForm(false)}
+              className="px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-200 dark:bg-slate-800 cursor-pointer"
+            >
+              {isEn ? 'Cancel' : 'إلغاء'}
+            </button>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-5">
+            <input
+              type="text"
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              placeholder={
+                isEn
+                  ? 'AI context notes for this client (e.g., profit margin, best-selling products)...'
+                  : 'ملاحظات للذكاء الاصطناعي حول هذا العميل (مثل: هامش الربح، المنتجات الأعلى مبيعاً)...'
+              }
+              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+        </form>
+      )}
+
+      {/* Month-over-Month Tabs: Single Horizontal Scrollable Strip on Mobile */}
+      {isAuthenticated && activeClient && (
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full lg:w-auto">
+              <span className={`hidden sm:flex text-slate-600 dark:text-slate-400 items-center gap-1 shrink-0 ${isEn ? 'mr-1' : 'ml-1'}`}>
+                <CalendarRange className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                {isEn ? 'Monthly Tracking:' : 'متابعة الشهور:'}
+              </span>
+
+              {storedMonthKeys.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiSelectMode(false);
+                    onSelectAllMonths();
+                  }}
+                  className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+                    isAggregatedView && selectedMonthKeys.length === storedMonthKeys.length
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  <span>
+                    {isEn ? `All (${storedMonthKeys.length})` : `الكل (${storedMonthKeys.length})`}
+                  </span>
+                </button>
+              )}
+
+              {allMonthKeys.map((mk) => {
+                const isSelected = isAggregatedView
+                  ? selectedMonthKeys.includes(mk)
+                  : mk === activeMonthKey;
+                const isStored = Boolean(activeClient.months?.[mk]);
+                return (
+                  <button
+                    key={mk}
+                    type="button"
+                    onClick={() => {
+                      if (isMultiSelectMode && isStored) {
+                        onToggleMonthInGroup(mk);
+                      } else {
+                        setIsMultiSelectMode(false);
+                        onSelectMonth(mk);
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+                      isSelected
+                        ? isAggregatedView
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60'
+                    }`}
+                  >
+                    {isMultiSelectMode && isStored && (
+                      isSelected ? (
+                        <CheckSquare className="w-3 h-3 text-white" />
+                      ) : (
+                        <Square className="w-3 h-3 text-slate-400" />
+                      )
+                    )}
+                    <span>{formatMonthDisplay(mk)}</span>
+                    {!isMultiSelectMode && isStored && (
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500 dark:bg-emerald-300'}`}
+                        title={isEn ? 'Saved Month' : 'شهر محفوظ'}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+              {storedMonthKeys.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => setIsMultiSelectMode((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    isMultiSelectMode
+                      ? 'bg-amber-500 text-white shadow-sm'
+                      : 'bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
+                  }`}
+                >
+                  <CheckSquare className="w-3 h-3" />
+                  <span>
+                    {isMultiSelectMode
+                      ? isEn
+                        ? 'Done'
+                        : 'تم'
+                      : isEn
+                      ? 'Group'
+                      : 'تجميع'}
+                  </span>
+                </button>
+              )}
+
+              {showNewMonthInput ? (
+                <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-0.5 shrink-0">
+                  <input
+                    type="month"
+                    aria-label={isEn ? 'Select new month' : 'اختر شهر جديد'}
+                    value={newMonthKey}
+                    onChange={(e) => setNewMonthKey(e.target.value)}
+                    className="bg-transparent text-slate-900 dark:text-white text-xs focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (/^\d{4}-\d{2}$/.test(newMonthKey)) {
+                        setIsMultiSelectMode(false);
+                        onSelectMonth(newMonthKey);
+                        setShowNewMonthInput(false);
+                      }
+                    }}
+                    className="text-emerald-600 dark:text-emerald-400 font-bold px-1.5 cursor-pointer"
+                  >
+                    {isEn ? 'Open' : 'فتح'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewMonthInput(false)}
+                    className="text-slate-500 px-1 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMultiSelectMode(false);
+                    setShowNewMonthInput(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800/60 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-dashed border-slate-300 dark:border-slate-600 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{isEn ? 'Month' : 'شهر'}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="hidden lg:flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+              <Building2 className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+              <span>{activeClient.industry}</span>
+              {activeClient.monthlyBudget > 0 && (
+                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+                  {isEn ? 'Budget:' : 'الميزانية:'} {activeClient.monthlyBudget.toLocaleString()} {currency}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Month-over-Month Comparison Strip (Clean 2x2 grid on mobile) */}
+          {!isAggregatedView && momComparison && (
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/90 p-2.5 sm:p-3 grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 text-xs">
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                    {isEn ? 'Spend Diff' : 'فرق المصروف'}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-slate-200 tabular-nums text-[11px] sm:text-xs">
+                    {momComparison.spendDiff >= 0 ? '+' : ''}
+                    {momComparison.spendDiff.toLocaleString()} {currency}
+                  </span>
+                </div>
+                {renderDeltaBadge(momComparison.spendDeltaPercent)}
+              </div>
+
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                    {isEn ? 'Sales Diff' : 'فرق المبيعات'}
+                  </span>
+                  <span className="font-bold text-emerald-700 dark:text-emerald-300 tabular-nums text-[11px] sm:text-xs">
+                    {momComparison.revenueDiff >= 0 ? '+' : ''}
+                    {momComparison.revenueDiff.toLocaleString()} {currency}
+                  </span>
+                </div>
+                {renderDeltaBadge(momComparison.revenueDeltaPercent)}
+              </div>
+
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                    {isEn ? 'ROAS Change' : 'تغيّر ROAS'}
+                  </span>
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300 tabular-nums text-[11px] sm:text-xs">
+                    {momComparison.roasDiff >= 0 ? '+' : ''}
+                    {momComparison.roasDiff}x
+                  </span>
+                </div>
+                {renderDeltaBadge(momComparison.roasDeltaPercent)}
+              </div>
+
+              <div className="flex items-center justify-between gap-1.5 min-w-0">
+                <div className="min-w-0">
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                    {isEn ? 'CPA Change' : 'تغيّر CPA'}
+                  </span>
+                  <span className="font-bold text-slate-900 dark:text-slate-200 tabular-nums text-[11px] sm:text-xs">
+                    {momComparison.cpaDiff >= 0 ? '+' : ''}
+                    {momComparison.cpaDiff} {currency}
+                  </span>
+                </div>
+                {renderDeltaBadge(momComparison.cpaDeltaPercent, true)}
+              </div>
+            </div>
+          )}
+
+          {/* Compact Multi-Month Memory Strip (Desktop only to prevent mobile clutter) */}
+          {monthlySeries.length >= 2 && (
+            <div className="hidden sm:flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+              <span className="text-indigo-700 dark:text-indigo-300 font-semibold">
+                {isEn ? 'Stored Monthly Learning Log:' : 'سجل التعلم الشهري المخزن:'}
+              </span>
+              {monthlySeries.map((pt) => (
+                <span
+                  key={pt.monthKey}
+                  className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 tabular-nums"
+                >
+                  {isEn
+                    ? `${formatMonthDisplay(pt.monthKey)}: Spend ${pt.spend.toLocaleString()} • Sales ${pt.revenue.toLocaleString()} • ROAS `
+                    : `${pt.label}: صرف ${pt.spend.toLocaleString()} • مبيعات ${pt.revenue.toLocaleString()} • عائد `}
+                  <strong className="text-indigo-700 dark:text-indigo-300">{pt.roas}x</strong>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 };
