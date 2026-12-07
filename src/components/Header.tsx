@@ -103,7 +103,6 @@ function PlatformBrandIcon({ platform, active }: { platform: AdPlatform | 'all';
     );
   }
 
-  // Google Ads
   return (
     <span className="w-4 h-4 rounded-md bg-white border border-[#D1D5DB] flex items-center justify-center shrink-0">
       <svg viewBox="0 0 24 24" className="w-3 h-3" aria-hidden="true">
@@ -215,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E5E7EB] dark:border-[#1F2937] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.04)]">
+    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB] dark:border-[#1F2937] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
       {/* Architectural Top Accent Bar */}
       <div className="h-[2px] w-full bg-[#111827] dark:bg-[#F9FAFB]" />
 
@@ -467,7 +466,6 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Mobile Expandable Tools Drawer */}
         {mobileToolsOpen && (
           <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1F2937] space-y-2 text-xs">
-            {/* Date Range Row */}
             <div className="h-10 flex items-center justify-between gap-2 bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3">
               <span className="text-[#6B7280] dark:text-[#9CA3AF] flex items-center gap-1.5 shrink-0 font-semibold">
                 <Calendar className="w-3.5 h-3.5 text-[#111827] dark:text-[#F9FAFB]" />
@@ -498,7 +496,6 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* 2-Column Uniform Grid (h-10 for all buttons) */}
             <div className="grid grid-cols-2 gap-2">
               <div className="h-10 flex items-center justify-between bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3">
                 <span className="text-[#6B7280] dark:text-[#9CA3AF]">{isEn ? 'Currency:' : 'العملة:'}</span>
