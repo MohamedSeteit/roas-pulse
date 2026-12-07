@@ -1023,6 +1023,11 @@ function AppContent() {
           onDownloadSample={handleDownloadSample}
           onOpenPrintReport={() => setIsPrintModalOpen(true)}
           onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
+          onOpenCustomizer={() => setIsCustomizerOpen(true)}
+          onOpenIntegrations={() => setIsIntegrationsOpen(true)}
+          themeMode={themeMode}
+          onToggleTheme={handleToggleTheme}
+          logoUrl={(reportSettings as any).logoUrl}
           selectedPlatform={selectedPlatform}
           onSelectPlatform={setSelectedPlatform}
           dateRange={dateRange}
