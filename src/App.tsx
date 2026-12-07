@@ -1307,10 +1307,10 @@ function AppContent() {
 
   return (
     <div
-      className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] flex flex-col font-sans transition-colors duration-200 pb-20 sm:pb-0"
+      className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] font-sans transition-colors duration-200 pb-20 sm:pb-0"
       dir={isEn ? 'ltr' : 'rtl'}
     >
-      <div className="no-print flex-1 flex flex-col">
+      <div className="no-print w-full">
         {/* Top Header */}
         <Header
           onOpenUpload={() => setIsUploadModalOpen(true)}
