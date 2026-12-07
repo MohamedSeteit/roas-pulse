@@ -52,13 +52,17 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
   const isCpaHealthy = metrics.cpa > 0 && metrics.cpa <= targetCpa;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-          <span>{isEn ? 'Executive Strategic KPIs' : 'المؤشرات الاستراتيجية الرئيسية (Executive KPIs)'}</span>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+          <span className="p-1.5 rounded-lg bg-gradient-to-br from-indigo-500/20 to-purple-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25">
+            <TrendingUp className="w-4 h-4" />
+          </span>
+          <span>
+            {isEn ? 'Executive Strategic KPIs' : 'المؤشرات الاستراتيجية الرئيسية (Executive KPIs)'}
+          </span>
         </h2>
-        <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-gradient-to-r from-indigo-500/10 to-purple-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 tabular-nums">
           {isEn
             ? `Total ${metrics.campaignCount} Ad Campaigns`
             : `إجمالي ${metrics.campaignCount} حملة إعلانية`}
@@ -145,16 +149,16 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
         } gap-4 pt-1`}
       >
         {/* 5. Impressions */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3.5 flex items-center justify-between shadow-sm">
+        <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900/70 dark:to-indigo-950/30 p-3.5 flex items-center justify-between shadow-sm hover:border-indigo-300 dark:hover:border-indigo-500/40 transition-all">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-indigo-500/15 to-blue-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
               <Eye className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 {isEn ? 'Reach & Impressions' : 'الانتشار والظهور (Impressions)'}
               </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.totalImpressions.toLocaleString()}
               </p>
             </div>
@@ -163,23 +167,23 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
             <span className="text-slate-500 dark:text-slate-400">
               {isEn ? 'Cost / 1K (CPM):' : 'تكلفة الـ 1000 (CPM):'}
             </span>
-            <p className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+            <p className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {metrics.cpm} {currency}
             </p>
           </div>
         </div>
 
         {/* 6. Orders & AOV */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3.5 flex items-center justify-between shadow-sm">
+        <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-slate-900/90 dark:via-slate-900/70 dark:to-emerald-950/25 p-3.5 flex items-center justify-between shadow-sm hover:border-emerald-300 dark:hover:border-emerald-500/40 transition-all">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <ShoppingBag className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 {isEn ? 'Purchases & Orders' : 'عدد المشتريات والطلبات'}
               </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.totalPurchases.toLocaleString()} {isEn ? 'Orders' : 'طلب'}
               </p>
             </div>
@@ -188,7 +192,7 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
             <span className="text-slate-500 dark:text-slate-400">
               {isEn ? 'Avg. Order (AOV):' : 'متوسط السلة (AOV):'}
             </span>
-            <p className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+            <p className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {metrics.aov} {currency}
             </p>
           </div>
@@ -196,16 +200,16 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
 
         {/* 7. Add to Cart */}
         {metrics.totalAddToCart > 0 && (
-          <div className="rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/20 p-3.5 flex items-center justify-between shadow-sm">
+          <div className="rounded-xl border border-purple-200/90 dark:border-purple-500/30 bg-gradient-to-br from-purple-50/70 via-indigo-50/40 to-white dark:from-purple-950/30 dark:via-indigo-950/20 dark:to-slate-900/80 p-3.5 flex items-center justify-between shadow-sm hover:border-purple-400/60 transition-all">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-300">
+              <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25">
                 <ShoppingBag className="w-4 h-4" />
               </div>
               <div>
-                <p className="text-xs text-purple-700 dark:text-purple-300 font-medium">
+                <p className="text-xs text-purple-700 dark:text-purple-300 font-semibold">
                   {isEn ? 'Add to Cart' : 'الإضافة للسلة (Add to Cart)'}
                 </p>
-                <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+                <p className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
                   {metrics.totalAddToCart.toLocaleString()}
                 </p>
               </div>
@@ -227,16 +231,16 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
         )}
 
         {/* 8. CTR & CPC */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 p-3.5 flex items-center justify-between shadow-sm">
+        <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-white via-white to-violet-50/40 dark:from-slate-900/90 dark:via-slate-900/70 dark:to-violet-950/25 p-3.5 flex items-center justify-between shadow-sm hover:border-violet-300 dark:hover:border-violet-500/40 transition-all">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-500/15 to-purple-500/15 text-violet-600 dark:text-violet-400 border border-violet-500/20">
               <Percent className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
                 {isEn ? 'Click-Through Rate (CTR)' : 'نسبة النقر للظهور (CTR)'}
               </p>
-              <p className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 {metrics.ctr}%
               </p>
             </div>
@@ -245,7 +249,7 @@ export const ExecutiveSummary: React.FC<ExecutiveSummaryProps> = ({
             <span className="text-slate-500 dark:text-slate-400">
               {isEn ? 'Cost / Click (CPC):' : 'تكلفة النقرة (CPC):'}
             </span>
-            <p className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+            <p className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
               {metrics.cpc} {currency}
             </p>
           </div>
