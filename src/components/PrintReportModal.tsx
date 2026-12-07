@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Printer, Award, BarChart3, RectangleHorizontal, RectangleVertical } from 'lucide-react';
 import type {
   AggregatedMetrics,
@@ -11,6 +11,8 @@ import type {
 import { PLATFORM_NAMES_AR, PLATFORM_NAMES_EN } from '../utils/adMetrics';
 import { useLanguage } from '../context/LanguageContext';
 
+const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
+
 interface PrintReportModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,7 +22,7 @@ interface PrintReportModalProps {
   currency: string;
   dateRange: { start: string; end: string };
   campaigns: CampaignData[];
-  reportSettings: ReportCustomizationSettings;
+  reportSettings: ReportCustomizationSettings & { logoUrl?: string };
   clientName?: string;
   activeMonthLabel?: string;
   monthlySeries?: MonthlyTrendPoint[];
@@ -311,8 +313,21 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const { isEn } = useLanguage();
   const [chartScope, setChartScope] = useState<'platforms' | 'months'>('platforms');
   const [pageOrientation, setPageOrientation] = useState<'landscape' | 'portrait'>('landscape');
+  const [logoError, setLogoError] = useState(false);
+
+  useEffect(() => {
+    setLogoError(false);
+  }, [reportSettings.logoUrl, isOpen]);
 
   if (!isOpen) return null;
+
+  let savedLogo = '';
+  try {
+    savedLogo = localStorage.getItem(LOGO_STORAGE_KEY) || '';
+  } catch {
+    // ignore
+  }
+  const activeLogo = !logoError ? reportSettings.logoUrl || savedLogo : '';
 
   const handlePrint = () => {
     window.print();
@@ -444,7 +459,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>{isEn ? 'Print / Save as PDF' : 'طباعة / حفظ كـ PDF'}</span>
@@ -462,13 +477,24 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
         {/* Printable Document Body */}
         <div className="space-y-5 font-sans">
-          {/* Document Header */}
+          {/* Document Header with Brand Logo */}
           <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4 print-section">
             <div>
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-black text-base shrink-0">
-                  {(reportSettings.brandName || 'RP').slice(0, 2).toUpperCase()}
-                </div>
+              <div className="flex items-center gap-3">
+                {activeLogo ? (
+                  <div className="w-12 h-12 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden p-1 shrink-0">
+                    <img
+                      src={activeLogo}
+                      alt={reportSettings.brandName || 'Brand Logo'}
+                      onError={() => setLogoError(true)}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center font-black text-base shrink-0">
+                    {(reportSettings.brandName || 'RP').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
                 <div>
                   <h1 className="text-xl font-black text-slate-900 tracking-tight">
                     {reportSettings.reportTitle}
