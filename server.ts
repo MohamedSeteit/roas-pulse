@@ -66,6 +66,8 @@ function getCliArg(flag: string): string | undefined {
   return undefined;
 }
 
+type AuthenticatedRequest = Request & { authUserId?: string };
+
 const app = express();
 app.set('trust proxy', 1);
 const isProd = process.env.NODE_ENV === 'production';
@@ -91,7 +93,11 @@ function parseCookies(cookieHeader?: string): Record<string, string> {
     if (idx > 0) {
       const k = part.slice(0, idx).trim();
       const v = part.slice(idx + 1).trim();
-      out[k] = decodeURIComponent(v);
+      try {
+        out[k] = decodeURIComponent(v);
+      } catch {
+        out[k] = v;
+      }
     }
   });
   return out;
@@ -110,13 +116,38 @@ async function getAuthUserId(req: Request): Promise<string | null> {
   return null;
 }
 
+function getSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: isProd,
+    path: '/',
+  };
+}
+
 function setSessionCookie(res: Response, token: string) {
   res.cookie('roas_session', token, {
-    httpOnly: true,
-    sameSite: 'lax',
+    ...getSessionCookieOptions(),
     maxAge: 30 * 86400000,
-    path: '/',
   });
+}
+
+async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  try {
+    const uid = await getAuthUserId(req);
+    if (!uid) {
+      res.status(401).json({
+        code: 'AUTH_REQUIRED',
+        error: 'يرجى تسجيل الدخول أولاً.',
+      });
+      return;
+    }
+    (req as AuthenticatedRequest).authUserId = uid;
+    next();
+  } catch (err) {
+    console.error('Auth check error:', err);
+    res.status(500).json({ error: 'تعذر التحقق من الجلسة.' });
+  }
 }
 
 async function requireAuthAndActivePlan(req: Request, res: Response, next: NextFunction) {
@@ -125,7 +156,7 @@ async function requireAuthAndActivePlan(req: Request, res: Response, next: NextF
     if (!uid) {
       res.status(401).json({
         code: 'AUTH_REQUIRED',
-        error: 'يرجى تسجيل الدخول أو إنشاء حساب (30 يوماً مجاناً) لاستخدام تحليل الذكاء الاصطناعي.',
+        error: 'يرجى تسجيل الدخول أو إنشاء حساب (30 يوماً مجاناً) للمتابعة.',
       });
       return;
     }
@@ -145,7 +176,7 @@ async function requireAuthAndActivePlan(req: Request, res: Response, next: NextF
       });
       return;
     }
-    (req as Request & { authUserId?: string }).authUserId = uid;
+    (req as AuthenticatedRequest).authUserId = uid;
     next();
   } catch (err) {
     console.error('Auth/plan check error:', err);
@@ -153,8 +184,23 @@ async function requireAuthAndActivePlan(req: Request, res: Response, next: NextF
   }
 }
 
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 25,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false, ip: false },
+  keyGenerator: (req) => ipKeyGenerator(req.ip || '127.0.0.1'),
+  handler: (_req, res) => {
+    res.status(429).json({
+      code: 'AUTH_RATE_LIMIT',
+      error: 'محاولات كثيرة جداً. يرجى الانتظار 15 دقيقة والمحاولة مرة أخرى.',
+    });
+  },
+});
+
 const aiRateLimitKey = (req: Request) => {
-  const uid = (req as Request & { authUserId?: string }).authUserId;
+  const uid = (req as AuthenticatedRequest).authUserId;
   if (uid) return `user:${uid}`;
   return ipKeyGenerator(req.ip || '127.0.0.1');
 };
@@ -188,6 +234,74 @@ const aiDailyLimiter = rateLimit({
     });
   },
 });
+
+function isSafePublicUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+    const hostname = parsed.hostname.toLowerCase();
+    if (
+      hostname === 'localhost' ||
+      hostname === '0.0.0.0' ||
+      hostname === '[::1]' ||
+      hostname.endsWith('.local') ||
+      hostname.endsWith('.internal') ||
+      hostname.startsWith('127.') ||
+      hostname.startsWith('10.') ||
+      hostname.startsWith('192.168.') ||
+      hostname.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname) ||
+      hostname.startsWith('[fc') ||
+      hostname.startsWith('[fd') ||
+      hostname.startsWith('[fe80')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchSafeCsv(initialUrl: string, timeoutMs = 12000): Promise<globalThis.Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    let currentUrl = initialUrl;
+    for (let hops = 0; hops < 5; hops++) {
+      if (!isSafePublicUrl(currentUrl)) {
+        throw new Error('الرابط غير مسموح به لأسباب أمنية.');
+      }
+
+      const res = await fetch(currentUrl, {
+        signal: controller.signal,
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'ROAS-Pulse-Connector/1.0',
+          Accept: 'text/csv,text/plain,*/*',
+        },
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get('location');
+        if (!location) {
+          throw new Error('إعادة توجيه غير صالحة من الخادم البعيد.');
+        }
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+
+      return res;
+    }
+
+    throw new Error('تجاوز الرابط الحد الأقصى لعمليات إعادة التوجيه.');
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 function normalizeWebhookCampaigns(rawItems: any[], sourceName: string): CampaignData[] {
   const today = new Date().toISOString().split('T')[0];
@@ -241,7 +355,21 @@ function safeParseAiJson(rawText: string): any {
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
-  return JSON.parse(cleaned || '{}');
+  if (!cleaned) return {};
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+      } catch {
+        return {};
+      }
+    }
+    return {};
+  }
 }
 
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -249,7 +377,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 });
 
 // ==================== AUTH & SUBSCRIPTION ($2.95/mo after 30-day free trial) ====================
-app.post('/api/auth/register', async (req: Request, res: Response) => {
+app.post('/api/auth/register', authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password, name } = req.body || {};
     const result = await registerUserWithEmail({
@@ -270,7 +398,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/auth/login', async (req: Request, res: Response) => {
+app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body || {};
     const result = await loginUserWithEmail({
@@ -291,7 +419,7 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
 });
 
 app.post('/api/auth/logout', (_req: Request, res: Response) => {
-  res.clearCookie('roas_session', { path: '/' });
+  res.clearCookie('roas_session', getSessionCookieOptions());
   res.json({ ok: true });
 });
 
@@ -318,12 +446,8 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/subscription/activate', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً.' });
-    return;
-  }
+app.post('/api/subscription/activate', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
     const user = await activateProSubscription(uid);
     res.json({ user, trial: calculateTrialStatus(user) });
@@ -332,12 +456,8 @@ app.post('/api/subscription/activate', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/subscription/cancel', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول أولاً.' });
-    return;
-  }
+app.post('/api/subscription/cancel', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
     const user = await cancelProSubscription(uid);
     res.json({ user, trial: calculateTrialStatus(user) });
@@ -347,29 +467,8 @@ app.post('/api/subscription/cancel', async (req: Request, res: Response) => {
 });
 
 // ==================== CLIENTS & MONTH-OVER-MONTH SNAPSHOTS ====================
-async function assertPaidAccess(uid: string, res: Response): Promise<boolean> {
-  const user = await getUserById(uid);
-  if (!user) {
-    res.status(401).json({ error: 'الجلسة غير صالحة.' });
-    return false;
-  }
-  const trial = calculateTrialStatus(user);
-  if (!trial.canAccessPremiumFeatures) {
-    res.status(402).json({
-      code: 'TRIAL_EXPIRED',
-      error: 'انتهت الفترة التجريبية المجانية (30 يوماً). يرجى تفعيل الاشتراك الشهري ($2.95/شهر) للمتابعة.',
-    });
-    return false;
-  }
-  return true;
-}
-
-app.get('/api/clients', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
+app.get('/api/clients', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
     const clients = await listUserClients(uid);
     res.json({ clients });
@@ -378,13 +477,8 @@ app.get('/api/clients', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/clients', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
-  if (!(await assertPaidAccess(uid, res))) return;
+app.post('/api/clients', requireAuthAndActivePlan, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
     const client = await createUserClient(uid, req.body || {});
     res.json({ client });
@@ -393,54 +487,49 @@ app.post('/api/clients', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/clients/:clientId', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
-  if (!(await assertPaidAccess(uid, res))) return;
+app.put('/api/clients/:clientId', requireAuthAndActivePlan, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const client = await updateUserClient(uid, req.params.clientId, req.body || {});
+    const client = await updateUserClient(uid, String(req.params.clientId), req.body || {});
     res.json({ client });
   } catch (err: any) {
     res.status(404).json({ error: err?.message || 'تعذر تحديث بيانات العميل.' });
   }
 });
 
-app.delete('/api/clients/:clientId', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
+app.delete('/api/clients/:clientId', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
+  try {
+    await deleteUserClient(uid, String(req.params.clientId));
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(404).json({ error: err?.message || 'تعذر حذف العميل.' });
   }
-  await deleteUserClient(uid, req.params.clientId);
-  res.json({ ok: true });
 });
 
-app.put('/api/clients/:clientId/months/:monthKey', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
-  if (!(await assertPaidAccess(uid, res))) return;
+app.put('/api/clients/:clientId/months/:monthKey', requireAuthAndActivePlan, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const client = await saveClientMonthSnapshot(uid, req.params.clientId, req.params.monthKey, req.body || {});
+    const client = await saveClientMonthSnapshot(
+      uid,
+      String(req.params.clientId),
+      String(req.params.monthKey),
+      req.body || {}
+    );
     res.json({ client });
   } catch (err: any) {
     res.status(400).json({ error: err?.message || 'تعذر حفظ بيانات الشهر.' });
   }
 });
 
-app.delete('/api/clients/:clientId/months/:monthKey', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
+app.delete('/api/clients/:clientId/months/:monthKey', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const client = await deleteClientMonthSnapshot(uid, req.params.clientId, req.params.monthKey);
+    const client = await deleteClientMonthSnapshot(
+      uid,
+      String(req.params.clientId),
+      String(req.params.monthKey)
+    );
     res.json({ client });
   } catch (err: any) {
     res.status(404).json({ error: err?.message || 'تعذر حذف الشهر.' });
@@ -448,25 +537,16 @@ app.delete('/api/clients/:clientId/months/:monthKey', async (req: Request, res: 
 });
 
 // ==================== INTEGRATIONS (Google Sheets, CSV URL, Webhooks) ====================
-app.post('/api/integrations/fetch-sheet', async (req: Request, res: Response) => {
+app.post('/api/integrations/fetch-sheet', requireAuthAndActivePlan, async (req: Request, res: Response) => {
   try {
-    const { url, platformHint } = req.body as { url?: string; platformHint?: AdPlatform | 'auto' };
+    const { url, platformHint } = (req.body || {}) as { url?: string; platformHint?: AdPlatform | 'auto' };
     const validated = convertGoogleSheetUrlToCsv(String(url || ''));
     if (!validated.valid) {
       res.status(400).json({ error: validated.error });
       return;
     }
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
-    const fetchRes = await fetch(validated.csvUrl, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'ROAS-Pulse-Connector/1.0',
-        Accept: 'text/csv,text/plain,*/*',
-      },
-    });
-    clearTimeout(timeoutId);
+    const fetchRes = await fetchSafeCsv(validated.csvUrl, 12000);
 
     if (!fetchRes.ok) {
       res.status(400).json({
@@ -496,126 +576,126 @@ app.post('/api/integrations/fetch-sheet', async (req: Request, res: Response) =>
     });
   } catch (err: any) {
     res.status(400).json({
-      error: err?.name === 'AbortError' ? 'انتهت مهلة الاتصال برابط الجدول.' : err?.message || 'فشل جلب البيانات من الرابط.',
+      error:
+        err?.name === 'AbortError'
+          ? 'انتهت مهلة الاتصال برابط الجدول.'
+          : err?.message || 'فشل جلب البيانات من الرابط.',
     });
   }
 });
 
 app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Response) => {
-  const match = await findClientByWebhookToken(req.params.webhookToken);
-  if (!match) {
-    res.status(404).json({ error: 'رمز Webhook غير صالح.' });
-    return;
-  }
-
-  let campaigns: CampaignData[] = [];
-  let source = 'Webhook API';
-
-  if (typeof req.body === 'string') {
-    const parsed = parseCampaignCSV(req.body, { fileName: 'Webhook_Push.csv' });
-    campaigns = parsed.data;
-  } else if (req.body && typeof req.body === 'object') {
-    source = String(req.body.source || 'Zapier / Make / API');
-    if (typeof req.body.csv === 'string') {
-      const parsed = parseCampaignCSV(req.body.csv, { fileName: 'Webhook_CSV.csv' });
-      campaigns = parsed.data;
-    } else if (Array.isArray(req.body.campaigns)) {
-      campaigns = normalizeWebhookCampaigns(req.body.campaigns, source);
-    } else if (Array.isArray(req.body)) {
-      campaigns = normalizeWebhookCampaigns(req.body, source);
-    } else if (req.body.campaignName || req.body.spend !== undefined) {
-      campaigns = normalizeWebhookCampaigns([req.body], source);
+  try {
+    const match = await findClientByWebhookToken(String(req.params.webhookToken));
+    if (!match) {
+      res.status(404).json({ error: 'رمز Webhook غير صالح.' });
+      return;
     }
-  }
 
-  if (campaigns.length === 0) {
-    res.status(400).json({ error: 'لم يتم العثور على صفوف حملات صالحة في الحمولة.' });
-    return;
-  }
+    let campaigns: CampaignData[] = [];
+    let source = 'Webhook API';
 
-  const event = await pushWebhookEvent(match.client.id, source, campaigns);
-  res.json({
-    ok: true,
-    eventId: event.id,
-    receivedCount: campaigns.length,
-    clientName: match.client.name,
-  });
+    if (typeof req.body === 'string') {
+      const parsed = parseCampaignCSV(req.body, { fileName: 'Webhook_Push.csv' });
+      campaigns = parsed.data;
+    } else if (req.body && typeof req.body === 'object') {
+      source = String(req.body.source || 'Zapier / Make / API');
+      if (typeof req.body.csv === 'string') {
+        const parsed = parseCampaignCSV(req.body.csv, { fileName: 'Webhook_CSV.csv' });
+        campaigns = parsed.data;
+      } else if (Array.isArray(req.body.campaigns)) {
+        campaigns = normalizeWebhookCampaigns(req.body.campaigns, source);
+      } else if (Array.isArray(req.body)) {
+        campaigns = normalizeWebhookCampaigns(req.body, source);
+      } else if (req.body.campaignName || req.body.spend !== undefined) {
+        campaigns = normalizeWebhookCampaigns([req.body], source);
+      }
+    }
+
+    if (campaigns.length === 0) {
+      res.status(400).json({ error: 'لم يتم العثور على صفوف حملات صالحة في الحمولة.' });
+      return;
+    }
+
+    const event = await pushWebhookEvent(match.client.id, source, campaigns);
+    res.json({
+      ok: true,
+      eventId: event.id,
+      receivedCount: campaigns.length,
+      clientName: match.client.name,
+    });
+  } catch (err: any) {
+    console.error('Webhook ingest error:', err);
+    res.status(500).json({ error: 'تعذر معالجة بيانات Webhook.' });
+  }
 });
 
-app.get('/api/integrations/webhook-queue/:clientId', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
+app.get('/api/integrations/webhook-queue/:clientId', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const events = await getWebhookQueue(uid, req.params.clientId);
+    const events = await getWebhookQueue(uid, String(req.params.clientId));
     res.json({ events });
   } catch (err: any) {
     res.status(404).json({ error: err?.message || 'تعذر جلب قائمة Webhook.' });
   }
 });
 
-app.post('/api/integrations/webhook-queue/:clientId/consume', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
-  }
+app.post('/api/integrations/webhook-queue/:clientId/consume', requireAuth, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const campaigns = await consumeWebhookQueue(uid, req.params.clientId);
+    const campaigns = await consumeWebhookQueue(uid, String(req.params.clientId));
     res.json({ campaigns });
   } catch (err: any) {
     res.status(404).json({ error: err?.message || 'تعذر استهلاك أحداث Webhook.' });
   }
 });
 
-app.post('/api/integrations/webhook-test/:clientId', async (req: Request, res: Response) => {
-  const uid = await getAuthUserId(req);
-  if (!uid) {
-    res.status(401).json({ error: 'يرجى تسجيل الدخول.' });
-    return;
+app.post('/api/integrations/webhook-test/:clientId', requireAuthAndActivePlan, async (req: Request, res: Response) => {
+  const uid = (req as AuthenticatedRequest).authUserId!;
+  try {
+    const clients = await listUserClients(uid);
+    const client = clients.find((c) => c.id === String(req.params.clientId));
+    if (!client) {
+      res.status(404).json({ error: 'العميل غير موجود.' });
+      return;
+    }
+    const today = new Date().toISOString().split('T')[0];
+    const sampleCampaigns = normalizeWebhookCampaigns(
+      [
+        {
+          platform: 'meta',
+          campaignName: 'Meta_Webhook_Retargeting_Auto',
+          adSetName: 'IG_Cart_Abandoners_7D',
+          adName: 'Offer_20_Percent_Auto',
+          date: today,
+          spend: 185,
+          revenue: 1120,
+          purchases: 12,
+          impressions: 14200,
+          clicks: 410,
+          addToCart: 68,
+        },
+        {
+          platform: 'google',
+          campaignName: 'Google_PMax_Webhook_Sync',
+          adSetName: 'Shopping_BestSellers',
+          adName: 'PMax_Asset_Group_A',
+          date: today,
+          spend: 240,
+          revenue: 1680,
+          purchases: 16,
+          impressions: 19500,
+          clicks: 620,
+          addToCart: 84,
+        },
+      ],
+      'Make / Zapier Live Sync'
+    );
+    const event = await pushWebhookEvent(client.id, 'Make / Zapier Live Sync', sampleCampaigns);
+    res.json({ event });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'تعذر إرسال اختبار Webhook.' });
   }
-  const clients = await listUserClients(uid);
-  const client = clients.find((c) => c.id === req.params.clientId);
-  if (!client) {
-    res.status(404).json({ error: 'العميل غير موجود.' });
-    return;
-  }
-  const today = new Date().toISOString().split('T')[0];
-  const sampleCampaigns = normalizeWebhookCampaigns(
-    [
-      {
-        platform: 'meta',
-        campaignName: 'Meta_Webhook_Retargeting_Auto',
-        adSetName: 'IG_Cart_Abandoners_7D',
-        adName: 'Offer_20_Percent_Auto',
-        date: today,
-        spend: 185,
-        revenue: 1120,
-        purchases: 12,
-        impressions: 14200,
-        clicks: 410,
-        addToCart: 68,
-      },
-      {
-        platform: 'google',
-        campaignName: 'Google_PMax_Webhook_Sync',
-        adSetName: 'Shopping_BestSellers',
-        adName: 'PMax_Asset_Group_A',
-        date: today,
-        spend: 240,
-        revenue: 1680,
-        purchases: 16,
-        impressions: 19500,
-        clicks: 620,
-        addToCart: 84,
-      },
-    ],
-    'Make / Zapier Live Sync'
-  );
-  const event = await pushWebhookEvent(client.id, 'Make / Zapier Live Sync', sampleCampaigns);
-  res.json({ event });
 });
 
 // Initialize Google GenAI
@@ -639,49 +719,49 @@ app.post(
   aiHourlyLimiter,
   aiDailyLimiter,
   async (req: Request, res: Response) => {
-  try {
-    const { rawText, fileName, platformHint } = req.body as {
-      rawText: string;
+    const { rawText, fileName, platformHint } = (req.body || {}) as {
+      rawText?: string;
       fileName?: string;
       platformHint?: AdPlatform | 'auto';
     };
 
-    if (!rawText || typeof rawText !== 'string' || !rawText.trim()) {
-      res.status(400).json({ error: 'محتوى الملف فارغ.' });
-      return;
-    }
+    try {
+      if (!rawText || typeof rawText !== 'string' || !rawText.trim()) {
+        res.status(400).json({ error: 'محتوى الملف فارغ.' });
+        return;
+      }
 
-    const deterministicParsed = parseCampaignCSV(rawText, { platformHint, fileName });
-    if (
-      deterministicParsed.data.length > 0 &&
-      deterministicParsed.meta.detectedPlatform !== 'unknown' &&
-      deterministicParsed.meta.mappedColumns.length >= 4
-    ) {
-      res.json({
-        campaigns: deterministicParsed.data,
-        errors: deterministicParsed.errors,
-        meta: deterministicParsed.meta,
-        aiMapped: false,
-        message: 'تمت قراءة وتحليل التقرير بدقة عبر محرك المطابقة الذكي.',
-      });
-      return;
-    }
+      const deterministicParsed = parseCampaignCSV(rawText, { platformHint, fileName });
+      if (
+        deterministicParsed.data.length > 0 &&
+        deterministicParsed.meta.detectedPlatform !== 'unknown' &&
+        deterministicParsed.meta.mappedColumns.length >= 4
+      ) {
+        res.json({
+          campaigns: deterministicParsed.data,
+          errors: deterministicParsed.errors,
+          meta: deterministicParsed.meta,
+          aiMapped: false,
+          message: 'تمت قراءة وتحليل التقرير بدقة عبر محرك المطابقة الذكي.',
+        });
+        return;
+      }
 
-    const lines = rawText.replace(/^\uFEFF/, '').split(/\r?\n/);
-    const samplePreview = lines.slice(0, 15).join('\n').slice(0, 2200);
+      const lines = rawText.replace(/^\uFEFF/, '').split(/\r?\n/);
+      const samplePreview = lines.slice(0, 15).join('\n').slice(0, 2200);
 
-    if (!ai || !apiKey) {
-      res.json({
-        campaigns: deterministicParsed.data,
-        errors: deterministicParsed.errors,
-        meta: deterministicParsed.meta,
-        aiMapped: false,
-        message: 'تم التحليل عبر المحرك الذكي المحلي للأنماط.',
-      });
-      return;
-    }
+      if (!ai || !apiKey) {
+        res.json({
+          campaigns: deterministicParsed.data,
+          errors: deterministicParsed.errors,
+          meta: deterministicParsed.meta,
+          aiMapped: false,
+          message: 'تم التحليل عبر المحرك الذكي المحلي للأنماط.',
+        });
+        return;
+      }
 
-    const extractionPrompt = `أنت محلل بيانات إعلانية متخصص في ملفات التقارير المصدرة من منصات: سناب شات (Snapchat Ads)، تيك توك (TikTok Ads)، ميتا (Meta / Facebook & Instagram)، وإعلانات جوجل (Google Ads).
+      const extractionPrompt = `أنت محلل بيانات إعلانية متخصص في ملفات التقارير المصدرة من منصات: سناب شات (Snapchat Ads)، تيك توك (TikTok Ads)، ميتا (Meta / Facebook & Instagram)، وإعلانات جوجل (Google Ads).
 اسم الملف: "${fileName || 'غير محدد'}"
 تلميح المنصة: "${platformHint || 'auto'}"
 
@@ -696,178 +776,174 @@ ${samplePreview}
 3. إذا كانت جدولية (isTabular = true)، حدد headerRowIndex (يبدأ من 0) وطابق أسماء الأعمدة الحرفية في columnMapping، واترك extractedRows مصفوفة فارغة [].
 4. فقط إذا كانت غير جدولية (isTabular = false)، استخرج الصفوف في extractedRows.`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: extractionPrompt,
-      config: {
-        maxOutputTokens: 8192,
-        thinkingConfig: { thinkingBudget: 0 },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            isTabular: { type: Type.BOOLEAN },
-            detectedPlatform: { type: Type.STRING },
-            headerRowIndex: { type: Type.INTEGER },
-            columnMapping: {
-              type: Type.OBJECT,
-              properties: {
-                platform: { type: Type.STRING },
-                campaign: { type: Type.STRING },
-                adSet: { type: Type.STRING },
-                adName: { type: Type.STRING },
-                date: { type: Type.STRING },
-                startDate: { type: Type.STRING },
-                endDate: { type: Type.STRING },
-                spend: { type: Type.STRING },
-                revenue: { type: Type.STRING },
-                purchases: { type: Type.STRING },
-                impressions: { type: Type.STRING },
-                clicks: { type: Type.STRING },
-                addToCart: { type: Type.STRING },
-                roas: { type: Type.STRING },
-                reach: { type: Type.STRING },
-                frequency: { type: Type.STRING },
-              },
-            },
-            extractedRows: {
-              type: Type.ARRAY,
-              items: {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: extractionPrompt,
+        config: {
+          maxOutputTokens: 8192,
+          thinkingConfig: { thinkingBudget: 0 },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              isTabular: { type: Type.BOOLEAN },
+              detectedPlatform: { type: Type.STRING },
+              headerRowIndex: { type: Type.INTEGER },
+              columnMapping: {
                 type: Type.OBJECT,
                 properties: {
                   platform: { type: Type.STRING },
-                  campaignName: { type: Type.STRING },
-                  adSetName: { type: Type.STRING },
+                  campaign: { type: Type.STRING },
+                  adSet: { type: Type.STRING },
                   adName: { type: Type.STRING },
                   date: { type: Type.STRING },
-                  spend: { type: Type.NUMBER },
-                  revenue: { type: Type.NUMBER },
-                  purchases: { type: Type.NUMBER },
-                  impressions: { type: Type.NUMBER },
-                  clicks: { type: Type.NUMBER },
-                  addToCart: { type: Type.NUMBER },
+                  startDate: { type: Type.STRING },
+                  endDate: { type: Type.STRING },
+                  spend: { type: Type.STRING },
+                  revenue: { type: Type.STRING },
+                  purchases: { type: Type.STRING },
+                  impressions: { type: Type.STRING },
+                  clicks: { type: Type.STRING },
+                  addToCart: { type: Type.STRING },
+                  roas: { type: Type.STRING },
+                  reach: { type: Type.STRING },
+                  frequency: { type: Type.STRING },
+                },
+              },
+              extractedRows: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    platform: { type: Type.STRING },
+                    campaignName: { type: Type.STRING },
+                    adSetName: { type: Type.STRING },
+                    adName: { type: Type.STRING },
+                    date: { type: Type.STRING },
+                    spend: { type: Type.NUMBER },
+                    revenue: { type: Type.NUMBER },
+                    purchases: { type: Type.NUMBER },
+                    impressions: { type: Type.NUMBER },
+                    clicks: { type: Type.NUMBER },
+                    addToCart: { type: Type.NUMBER },
+                  },
                 },
               },
             },
+            required: ['isTabular', 'detectedPlatform', 'headerRowIndex'],
           },
-          required: ['isTabular', 'detectedPlatform', 'headerRowIndex'],
         },
-      },
-    });
-
-    const aiJson = safeParseAiJson(response.text || '{}');
-
-    if (aiJson.isTabular !== false) {
-      const resolvedHint: AdPlatform | 'auto' =
-        platformHint && platformHint !== 'auto'
-          ? platformHint
-          : ['snapchat', 'tiktok', 'meta', 'google'].includes(aiJson.detectedPlatform)
-          ? (aiJson.detectedPlatform as AdPlatform)
-          : 'auto';
-
-      const cleanMapping: Record<string, string> = {};
-      if (aiJson.columnMapping && typeof aiJson.columnMapping === 'object') {
-        for (const [k, v] of Object.entries(aiJson.columnMapping)) {
-          if (typeof v === 'string' && v.trim()) {
-            cleanMapping[k] = v.trim();
-          }
-        }
-      }
-
-      const parsed = parseCampaignCSV(rawText, {
-        platformHint: resolvedHint,
-        fileName,
-        forcedHeaderIndex:
-          typeof aiJson.headerRowIndex === 'number' && aiJson.headerRowIndex >= 0
-            ? aiJson.headerRowIndex
-            : undefined,
-        customMapping: cleanMapping,
       });
 
+      const aiJson = safeParseAiJson(response.text || '{}');
+
+      if (aiJson.isTabular !== false) {
+        const resolvedHint: AdPlatform | 'auto' =
+          platformHint && platformHint !== 'auto'
+            ? platformHint
+            : ['snapchat', 'tiktok', 'meta', 'google'].includes(aiJson.detectedPlatform)
+            ? (aiJson.detectedPlatform as AdPlatform)
+            : 'auto';
+
+        const cleanMapping: Record<string, string> = {};
+        if (aiJson.columnMapping && typeof aiJson.columnMapping === 'object') {
+          for (const [k, v] of Object.entries(aiJson.columnMapping)) {
+            if (typeof v === 'string' && v.trim()) {
+              cleanMapping[k] = v.trim();
+            }
+          }
+        }
+
+        const parsed = parseCampaignCSV(rawText, {
+          platformHint: resolvedHint,
+          fileName,
+          forcedHeaderIndex:
+            typeof aiJson.headerRowIndex === 'number' && aiJson.headerRowIndex >= 0
+              ? aiJson.headerRowIndex
+              : undefined,
+          customMapping: cleanMapping,
+        });
+
+        res.json({
+          campaigns: parsed.data,
+          errors: parsed.errors,
+          meta: parsed.meta,
+          aiMapped: true,
+          message: 'تمت قراءة هيكل التقرير ومطابقة الأعمدة ذكياً عبر Gemini AI.',
+        });
+        return;
+      }
+
+      const rows = Array.isArray(aiJson.extractedRows) ? aiJson.extractedRows : [];
+      const today = new Date().toISOString().split('T')[0];
+      const campaigns: CampaignData[] = rows.map((r: any, idx: number) => {
+        const spend = Number(r.spend) || 0;
+        const revenue = Number(r.revenue) || 0;
+        const purchases = Math.round(Number(r.purchases) || 0);
+        const impressions = Math.round(Number(r.impressions) || 0);
+        const clicks = Math.round(Number(r.clicks) || 0);
+        const addToCart = Math.round(Number(r.addToCart) || 0);
+        const normDate = normalizeDate(r.date) || today;
+        const plat: AdPlatform =
+          platformHint && platformHint !== 'auto'
+            ? platformHint
+            : detectPlatform(String(r.platform || aiJson.detectedPlatform || r.campaignName || ''));
+
+        return {
+          id: `ai-row-${idx + 1}-${Date.now().toString(36)}`,
+          campaignName: String(r.campaignName || r.adName || `حملة مستخرجة ${idx + 1}`),
+          adSetName: r.adSetName ? String(r.adSetName) : undefined,
+          adName: r.adName ? String(r.adName) : undefined,
+          platform: plat,
+          startDate: normDate,
+          endDate: normDate,
+          date: normDate,
+          granularity: 'daily',
+          spend,
+          revenue,
+          purchases,
+          impressions,
+          clicks,
+          addToCart,
+          costPerAddToCart: addToCart > 0 ? Number((spend / addToCart).toFixed(2)) : 0,
+          cartConversionRate: addToCart > 0 ? Number(((purchases / addToCart) * 100).toFixed(1)) : 0,
+          roas: spend > 0 ? Number((revenue / spend).toFixed(2)) : revenue > 0 ? 99 : 0,
+          cpa: purchases > 0 ? Number((spend / purchases).toFixed(2)) : spend,
+          ctr: impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0,
+          cpc: clicks > 0 ? Number((spend / clicks).toFixed(2)) : 0,
+          cpm: impressions > 0 ? Number(((spend / impressions) * 1000).toFixed(2)) : 0,
+          sourceFileName: fileName,
+        };
+      });
+
+      res.json({
+        campaigns,
+        errors: [],
+        meta: {
+          detectedPlatform: aiJson.detectedPlatform || 'unknown',
+          headerRowIndex: 0,
+          hasDailyGranularity: true,
+          skippedSummaryRows: 0,
+          mappedColumns: ['AI Direct Extraction'],
+          rawHeaders: [],
+          hasAdLevelDetails: campaigns.some((c) => Boolean(c.adName || c.adSetName)),
+        },
+        aiMapped: true,
+        message: 'تم استخراج المؤشرات من التقرير النصي عبر Gemini AI.',
+      });
+    } catch (error) {
+      console.warn('AI report extraction fallback used:', error instanceof Error ? error.message : error);
+      const parsed = parseCampaignCSV(rawText || '', { platformHint, fileName });
       res.json({
         campaigns: parsed.data,
         errors: parsed.errors,
         meta: parsed.meta,
-        aiMapped: true,
-        message: 'تمت قراءة هيكل التقرير ومطابقة الأعمدة ذكياً عبر Gemini AI.',
+        aiMapped: false,
+        message: 'تم التحليل باستخدام المحرك المحلي الاحتياطي.',
       });
-      return;
     }
-
-    const rows = Array.isArray(aiJson.extractedRows) ? aiJson.extractedRows : [];
-    const today = new Date().toISOString().split('T')[0];
-    const campaigns: CampaignData[] = rows.map((r: any, idx: number) => {
-      const spend = Number(r.spend) || 0;
-      const revenue = Number(r.revenue) || 0;
-      const purchases = Math.round(Number(r.purchases) || 0);
-      const impressions = Math.round(Number(r.impressions) || 0);
-      const clicks = Math.round(Number(r.clicks) || 0);
-      const addToCart = Math.round(Number(r.addToCart) || 0);
-      const normDate = normalizeDate(r.date) || today;
-      const plat: AdPlatform =
-        platformHint && platformHint !== 'auto'
-          ? platformHint
-          : detectPlatform(String(r.platform || aiJson.detectedPlatform || r.campaignName || ''));
-
-      return {
-        id: `ai-row-${idx + 1}-${Date.now().toString(36)}`,
-        campaignName: String(r.campaignName || r.adName || `حملة مستخرجة ${idx + 1}`),
-        adSetName: r.adSetName ? String(r.adSetName) : undefined,
-        adName: r.adName ? String(r.adName) : undefined,
-        platform: plat,
-        startDate: normDate,
-        endDate: normDate,
-        date: normDate,
-        granularity: 'daily',
-        spend,
-        revenue,
-        purchases,
-        impressions,
-        clicks,
-        addToCart,
-        costPerAddToCart: addToCart > 0 ? Number((spend / addToCart).toFixed(2)) : 0,
-        cartConversionRate: addToCart > 0 ? Number(((purchases / addToCart) * 100).toFixed(1)) : 0,
-        roas: spend > 0 ? Number((revenue / spend).toFixed(2)) : revenue > 0 ? 99 : 0,
-        cpa: purchases > 0 ? Number((spend / purchases).toFixed(2)) : spend,
-        ctr: impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0,
-        cpc: clicks > 0 ? Number((spend / clicks).toFixed(2)) : 0,
-        cpm: impressions > 0 ? Number(((spend / impressions) * 1000).toFixed(2)) : 0,
-        sourceFileName: fileName,
-      };
-    });
-
-    res.json({
-      campaigns,
-      errors: [],
-      meta: {
-        detectedPlatform: aiJson.detectedPlatform || 'unknown',
-        headerRowIndex: 0,
-        hasDailyGranularity: true,
-        skippedSummaryRows: 0,
-        mappedColumns: ['AI Direct Extraction'],
-        rawHeaders: [],
-        hasAdLevelDetails: campaigns.some((c) => Boolean(c.adName || c.adSetName)),
-      },
-      aiMapped: true,
-      message: 'تم استخراج المؤشرات من التقرير النصي عبر Gemini AI.',
-    });
-  } catch (error) {
-    console.warn('AI report extraction fallback used:', error instanceof Error ? error.message : error);
-    const { rawText, fileName, platformHint } = req.body as {
-      rawText: string;
-      fileName?: string;
-      platformHint?: AdPlatform | 'auto';
-    };
-    const parsed = parseCampaignCSV(rawText || '', { platformHint, fileName });
-    res.json({
-      campaigns: parsed.data,
-      errors: parsed.errors,
-      meta: parsed.meta,
-      aiMapped: false,
-      message: 'تم التحليل باستخدام المحرك المحلي الاحتياطي.',
-    });
   }
-});
+);
 
 // Endpoint: AI-driven campaign, day-by-day, ad-level & client month-over-month learning analysis
 app.post(
@@ -876,9 +952,8 @@ app.post(
   aiHourlyLimiter,
   aiDailyLimiter,
   async (req: Request, res: Response) => {
-  try {
-    const { campaigns, dateRange, targetCpa, clientProfile, historicalMonths, lang } = req.body as {
-      campaigns: CampaignData[];
+    const { campaigns, dateRange, targetCpa, clientProfile, historicalMonths, lang } = (req.body || {}) as {
+      campaigns?: CampaignData[];
       dateRange?: { start: string; end: string };
       targetCpa?: number;
       lang?: 'ar' | 'en';
@@ -904,27 +979,27 @@ app.post(
     }
 
     const sortedHistory = Array.isArray(historicalMonths)
-      ? [...historicalMonths].sort((a, b) => a.monthKey.localeCompare(b.monthKey))
+      ? [...historicalMonths].sort((a, b) => String(a.monthKey).localeCompare(String(b.monthKey)))
       : [];
 
-    const attachHistoricalComparisonFallback = (
-      targetResult: any,
-      historyList: typeof sortedHistory,
-      currentCampaigns: CampaignData[]
-    ) => {
-      if (historyList.length > 0 && !targetResult.historicalComparison) {
-        const prev = historyList[historyList.length - 1];
-        const curr = calculateAggregatedMetrics(currentCampaigns);
-        const roasDiff = Number((curr.roas - prev.summaryMetrics.roas).toFixed(2));
+    const effectiveMaxOutputTokens = Math.max(MAX_AI_OUTPUT_TOKENS, 4096);
+
+    const attachHistoricalComparisonFallback = (targetResult: any) => {
+      if (sortedHistory.length > 0 && !targetResult.historicalComparison) {
+        const prev = sortedHistory[sortedHistory.length - 1];
+        const curr = calculateAggregatedMetrics(campaigns);
+        const prevRoas = prev.summaryMetrics?.roas || 0;
+        const prevRevenue = prev.summaryMetrics?.totalRevenue || 0;
+        const roasDiff = Number((curr.roas - prevRoas).toFixed(2));
         targetResult.historicalComparison = isEn
           ? {
-              trendVsPreviousMonths: `Compared to ${prev.label}, ROAS changed by ${roasDiff >= 0 ? '+' : ''}${roasDiff}x and revenue moved from ${prev.summaryMetrics.totalRevenue} to ${curr.totalRevenue}.`,
-              learnedPatterns: historyList.flatMap((h) => h.learnedTakeaways || []).slice(-4),
+              trendVsPreviousMonths: `Compared to ${prev.label}, ROAS changed by ${roasDiff >= 0 ? '+' : ''}${roasDiff}x and revenue moved from ${prevRevenue} to ${curr.totalRevenue}.`,
+              learnedPatterns: sortedHistory.flatMap((h) => h.learnedTakeaways || []).slice(-4),
               nextMonthTargets: `Maintain CPA below ${targetCpa || clientProfile?.targetCpa || curr.cpa} and scale ROAS above ${clientProfile?.targetRoas || 2.5}x.`,
             }
           : {
-              trendVsPreviousMonths: `مقارنة بشهر ${prev.label}، تغيّر العائد (ROAS) بمقدار ${roasDiff >= 0 ? '+' : ''}${roasDiff}x والمبيعات من ${prev.summaryMetrics.totalRevenue} إلى ${curr.totalRevenue}.`,
-              learnedPatterns: historyList.flatMap((h) => h.learnedTakeaways || []).slice(-4),
+              trendVsPreviousMonths: `مقارنة بشهر ${prev.label}، تغيّر العائد (ROAS) بمقدار ${roasDiff >= 0 ? '+' : ''}${roasDiff}x والمبيعات من ${prevRevenue} إلى ${curr.totalRevenue}.`,
+              learnedPatterns: sortedHistory.flatMap((h) => h.learnedTakeaways || []).slice(-4),
               nextMonthTargets: `الحفاظ على ثمن بيعة أقل من ${targetCpa || clientProfile?.targetCpa || curr.cpa} ورفع العائد فوق ${clientProfile?.targetRoas || 2.5}x.`,
             };
       }
@@ -949,270 +1024,237 @@ app.post(
       maxChars: MAX_AI_PROMPT_CHARS,
     });
 
-    // If Gemini client is unavailable, use the rich rule-based marketing analyst
-    if (!ai || !apiKey) {
-      const fallbackAnalysis = attachHistoricalComparisonFallback(
-        generateRuleBasedAnalysis(campaigns, isEn ? 'en' : 'ar'),
-        sortedHistory,
-        campaigns
-      );
-      fallbackAnalysis.tokenBudget = {
-        promptChars: promptBudget.promptChars,
-        estimatedInputTokens: promptBudget.estimatedInputTokens,
-        maxOutputTokens: MAX_AI_OUTPUT_TOKENS,
-        trimmed: promptBudget.wasTrimmed,
-      };
-      res.json(fallbackAnalysis);
-      return;
-    }
+    const tokenBudgetSummary = {
+      promptChars: promptBudget.promptChars,
+      estimatedInputTokens: promptBudget.estimatedInputTokens,
+      maxOutputTokens: effectiveMaxOutputTokens,
+      trimmed: promptBudget.wasTrimmed,
+    };
 
-    const systemInstruction = isEn
-      ? `You are a Senior Performance Marketing Strategist and Digital Growth Consultant specializing in Snapchat Ads, TikTok Ads, Meta Ads (Facebook & Instagram), and Google Ads.
+    try {
+      // If Gemini client is unavailable, use the rich rule-based marketing analyst
+      if (!ai || !apiKey) {
+        const fallbackAnalysis = attachHistoricalComparisonFallback(
+          generateRuleBasedAnalysis(campaigns, isEn ? 'en' : 'ar')
+        );
+        fallbackAnalysis.tokenBudget = tokenBudgetSummary;
+        res.json(fallbackAnalysis);
+        return;
+      }
+
+      const systemInstruction = isEn
+        ? `You are a Senior Performance Marketing Strategist and Digital Growth Consultant specializing in Snapchat Ads, TikTok Ads, Meta Ads (Facebook & Instagram), and Google Ads.
 Your mission: Analyze the detailed campaign payload — including client profile and month-over-month historical memory (historyMoM), overall metrics, channel breakdown, day-by-day breakdown, and ad-level metrics — to deliver an executive report tailored for both:
 - Performance Marketers: precise daily decisions on which ad to pause, which ad to scale, detecting creative fatigue, and cumulative learning from prior months.
 - Store Owners / Clients: clear executive commentary explaining ROAS, revenue, CPA, and month-over-month progression.
 
 IMPORTANT: Write the ENTIRE report strictly in clear, natural, professional English. Cite exact numbers, ad names, and dates accurately.`
-      : `أنت مدير تسويق أداء (Senior Performance Marketing Strategist) ومستشار نمو رقمي محترف متخصص في إعلانات سناب شات، تيك توك، ميتا، وجوجل في الأسواق العربية والخليجية.
+        : `أنت مدير تسويق أداء (Senior Performance Marketing Strategist) ومستشار نمو رقمي محترف متخصص في إعلانات سناب شات، تيك توك، ميتا، وجوجل في الأسواق العربية والخليجية.
 مهمتك: قراءة البيانات التفصيلية المرفقة — بما فيها بيانات العميل وسجله التاريخي شهر بعد شهر (historyMoM)، والأداء الإجمالي، وتفصيل المنصات، والتفصيل اليومي (يوم بيوم)، وتفصيل الإعلانات (ads) — لتقديم تقرير يفيد كلاً من:
 - مسوّق الأداء (Performance Marketer): قرارات يومية دقيقة حول أي إعلان يُوقف، أي إعلان يُضاعف صرفه (Scale)، كشف الإجهاد الإعلاني (Creative Fatigue)، والتعلم التراكمي من أشهر العميل السابقة.
 - العميل / صاحب المتجر: تعليق تنفيذي واضح ومباشر يشرح العائد على الإنفاق (ROAS)، المبيعات، ثمن البيعة (CPA)، والتطور مقارنة بالأشهر الماضية.
 
 قدم التقرير باللغة العربية الفصحى والمهنية وبشكل موجز ومركّز مع ذكر الأرقام وأسماء الإعلانات والأشهر الفعلية بدقة.`;
 
-    const userPrompt = isEn
-      ? `Analyze the following summarized campaign dataset and generate a comprehensive strategic report in English:\n${promptBudget.serializedJson}`
-      : `حلل بيانات الحملات الموجزة التالية (محددة الحجم لضمان السرعة والكفاءة) واستخرج تقريراً استراتيجياً متكاملاً:\n${promptBudget.serializedJson}`;
+      const userPrompt = isEn
+        ? `Analyze the following summarized campaign dataset and generate a comprehensive strategic report in English:\n${promptBudget.serializedJson}`
+        : `حلل بيانات الحملات الموجزة التالية (محددة الحجم لضمان السرعة والكفاءة) واستخرج تقريراً استراتيجياً متكاملاً:\n${promptBudget.serializedJson}`;
 
-    const aiPromise = ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: userPrompt,
-      config: {
-        systemInstruction,
-        maxOutputTokens: Math.max(MAX_AI_OUTPUT_TOKENS, 4096),
-        thinkingConfig: { thinkingBudget: 0 },
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            executiveSummary: {
-              type: Type.STRING,
-              description: isEn
-                ? 'Comprehensive executive commentary for the client covering overall performance, ROAS, spend, and revenue'
-                : 'تعليق تنفيذي شامل وواضح للعميل عن الأداء العام والعائد والمصروف والمبيعات خلال الفترة',
-            },
-            periodAssessment: {
-              type: Type.STRING,
-              description: isEn
-                ? 'Assessment of spend efficiency, reach, and daily trend across the selected timeframe'
-                : 'تقييم كفاءة الإنفاق والانتشار والاتجاه اليومي خلال الفترة الزمنية المحددة',
-            },
-            historicalComparison: {
-              type: Type.OBJECT,
-              properties: {
-                trendVsPreviousMonths: {
-                  type: Type.STRING,
-                  description: isEn
-                    ? 'Comparison of current performance against prior stored months'
-                    : 'مقارنة الأداء الحالي بالأشهر السابقة المخزنة للعميل',
-                },
-                learnedPatterns: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                  description: isEn
-                    ? 'Patterns and takeaways learned from the client historical data'
-                    : 'الدروس والأنماط المستخلصة من تاريخ العميل الإعلاني',
-                },
-                nextMonthTargets: {
-                  type: Type.STRING,
-                  description: isEn
-                    ? 'Clear recommended KPI targets for next month'
-                    : 'أهداف واضحة ومقترحة للشهر القادم بناءً على المنحنى التاريخي',
-                },
+      const aiPromise = ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: userPrompt,
+        config: {
+          systemInstruction,
+          maxOutputTokens: effectiveMaxOutputTokens,
+          thinkingConfig: { thinkingBudget: 0 },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              executiveSummary: {
+                type: Type.STRING,
+                description: isEn
+                  ? 'Comprehensive executive commentary for the client covering overall performance, ROAS, spend, and revenue'
+                  : 'تعليق تنفيذي شامل وواضح للعميل عن الأداء العام والعائد والمصروف والمبيعات خلال الفترة',
               },
-              required: ['trendVsPreviousMonths', 'learnedPatterns', 'nextMonthTargets'],
-            },
-            platformHighlights: {
-              type: Type.ARRAY,
-              items: {
+              periodAssessment: {
+                type: Type.STRING,
+                description: isEn
+                  ? 'Assessment of spend efficiency, reach, and daily trend across the selected timeframe'
+                  : 'تقييم كفاءة الإنفاق والانتشار والاتجاه اليومي خلال الفترة الزمنية المحددة',
+              },
+              historicalComparison: {
                 type: Type.OBJECT,
                 properties: {
-                  platform: {
-                    type: Type.STRING,
-                    description: 'snapchat or tiktok or meta or google or other',
-                  },
-                  status: {
-                    type: Type.STRING,
-                    description: 'winner or promising or needs_optimization or underperforming',
-                  },
-                  comment: {
+                  trendVsPreviousMonths: {
                     type: Type.STRING,
                     description: isEn
-                      ? 'Detailed analysis of platform performance and classification rationale'
-                      : 'تحليل دقيق لأداء المنصة ومبررات التصنيف',
+                      ? 'Comparison of current performance against prior stored months'
+                      : 'مقارنة الأداء الحالي بالأشهر السابقة المخزنة للعميل',
                   },
-                  roas: { type: Type.NUMBER },
-                  cpa: { type: Type.NUMBER },
-                },
-                required: ['platform', 'status', 'comment', 'roas', 'cpa'],
-              },
-            },
-            dailyInsights: {
-              type: Type.OBJECT,
-              properties: {
-                trendSummary: { type: Type.STRING },
-                bestPerformingDays: { type: Type.STRING },
-                fatigueWarnings: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
-                },
-                dailyPacingAdvice: { type: Type.STRING },
-              },
-              required: ['trendSummary', 'bestPerformingDays', 'fatigueWarnings', 'dailyPacingAdvice'],
-            },
-            adLevelRecommendations: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  adName: { type: Type.STRING },
-                  platform: { type: Type.STRING },
-                  action: {
+                  learnedPatterns: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                    description: isEn
+                      ? 'Patterns and takeaways learned from the client historical data'
+                      : 'الدروس والأنماط المستخلصة من تاريخ العميل الإعلاني',
+                  },
+                  nextMonthTargets: {
                     type: Type.STRING,
-                    description: 'scale or optimize or pause or refresh_creative',
+                    description: isEn
+                      ? 'Clear recommended KPI targets for next month'
+                      : 'أهداف واضحة ومقترحة للشهر القادم بناءً على المنحنى التاريخي',
                   },
-                  reason: { type: Type.STRING },
                 },
-                required: ['adName', 'platform', 'action', 'reason'],
+                required: ['trendVsPreviousMonths', 'learnedPatterns', 'nextMonthTargets'],
               },
-            },
-            cpaAnalysis: {
-              type: Type.OBJECT,
-              properties: {
-                status: { type: Type.STRING },
-                comment: { type: Type.STRING },
-                highestCpaCampaign: { type: Type.STRING },
-                lowestCpaCampaign: { type: Type.STRING },
-                wasteEstimate: { type: Type.NUMBER },
+              platformHighlights: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    platform: {
+                      type: Type.STRING,
+                      description: 'snapchat or tiktok or meta or google or other',
+                    },
+                    status: {
+                      type: Type.STRING,
+                      description: 'winner or promising or needs_optimization or underperforming',
+                    },
+                    comment: {
+                      type: Type.STRING,
+                      description: isEn
+                        ? 'Detailed analysis of platform performance and classification rationale'
+                        : 'تحليل دقيق لأداء المنصة ومبررات التصنيف',
+                    },
+                    roas: { type: Type.NUMBER },
+                    cpa: { type: Type.NUMBER },
+                  },
+                  required: ['platform', 'status', 'comment', 'roas', 'cpa'],
+                },
               },
-              required: ['status', 'comment', 'highestCpaCampaign', 'lowestCpaCampaign', 'wasteEstimate'],
-            },
-            budgetReallocationPlan: {
-              type: Type.ARRAY,
-              items: {
+              dailyInsights: {
                 type: Type.OBJECT,
                 properties: {
-                  fromPlatform: { type: Type.STRING },
-                  toPlatform: { type: Type.STRING },
-                  recommendedShiftPercent: { type: Type.NUMBER },
-                  expectedRoasBoost: { type: Type.STRING },
-                  rationale: { type: Type.STRING },
+                  trendSummary: { type: Type.STRING },
+                  bestPerformingDays: { type: Type.STRING },
+                  fatigueWarnings: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  dailyPacingAdvice: { type: Type.STRING },
                 },
-                required: ['fromPlatform', 'toPlatform', 'recommendedShiftPercent', 'expectedRoasBoost', 'rationale'],
+                required: ['trendSummary', 'bestPerformingDays', 'fatigueWarnings', 'dailyPacingAdvice'],
+              },
+              adLevelRecommendations: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    adName: { type: Type.STRING },
+                    platform: { type: Type.STRING },
+                    action: {
+                      type: Type.STRING,
+                      description: 'scale or optimize or pause or refresh_creative',
+                    },
+                    reason: { type: Type.STRING },
+                  },
+                  required: ['adName', 'platform', 'action', 'reason'],
+                },
+              },
+              cpaAnalysis: {
+                type: Type.OBJECT,
+                properties: {
+                  status: { type: Type.STRING },
+                  comment: { type: Type.STRING },
+                  highestCpaCampaign: { type: Type.STRING },
+                  lowestCpaCampaign: { type: Type.STRING },
+                  wasteEstimate: { type: Type.NUMBER },
+                },
+                required: ['status', 'comment', 'highestCpaCampaign', 'lowestCpaCampaign', 'wasteEstimate'],
+              },
+              budgetReallocationPlan: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    fromPlatform: { type: Type.STRING },
+                    toPlatform: { type: Type.STRING },
+                    recommendedShiftPercent: { type: Type.NUMBER },
+                    expectedRoasBoost: { type: Type.STRING },
+                    rationale: { type: Type.STRING },
+                  },
+                  required: ['fromPlatform', 'toPlatform', 'recommendedShiftPercent', 'expectedRoasBoost', 'rationale'],
+                },
+              },
+              actionableRecommendations: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              scalingOpportunities: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
               },
             },
-            actionableRecommendations: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
-            scalingOpportunities: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-            },
+            required: [
+              'executiveSummary',
+              'periodAssessment',
+              'historicalComparison',
+              'platformHighlights',
+              'dailyInsights',
+              'adLevelRecommendations',
+              'cpaAnalysis',
+              'budgetReallocationPlan',
+              'actionableRecommendations',
+              'scalingOpportunities',
+            ],
           },
-          required: [
-            'executiveSummary',
-            'periodAssessment',
-            'historicalComparison',
-            'platformHighlights',
-            'dailyInsights',
-            'adLevelRecommendations',
-            'cpaAnalysis',
-            'budgetReallocationPlan',
-            'actionableRecommendations',
-            'scalingOpportunities',
-          ],
         },
-      },
-    });
-
-    const timeoutPromise = new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error('Gemini AI timeout exceeded')), 35000)
-    );
-    const response = await Promise.race([aiPromise, timeoutPromise]);
-
-    const resultText = response.text;
-    if (!resultText) {
-      throw new Error(isEn ? 'No text received from AI model.' : 'لم يتم استلام نص من نموذج الذكاء الاصطناعي.');
-    }
-
-    const parsedJson = safeParseAiJson(resultText);
-    parsedJson.generatedAt = new Date().toLocaleString(isEn ? 'en-US' : 'ar-SA');
-    parsedJson.aiModelLabel = 'Gemini 2.5 Flash';
-    parsedJson.language = isEn ? 'en' : 'ar';
-    parsedJson.tokenBudget = {
-      promptChars: promptBudget.promptChars,
-      estimatedInputTokens: promptBudget.estimatedInputTokens,
-      maxOutputTokens: MAX_AI_OUTPUT_TOKENS,
-      trimmed: promptBudget.wasTrimmed,
-    };
-    attachHistoricalComparisonFallback(parsedJson, sortedHistory, campaigns);
-    res.json(parsedJson);
-  } catch (error: any) {
-    console.error('Error generating AI campaign analysis:', error);
-    const { campaigns, historicalMonths, targetCpa, clientProfile, lang } = req.body || {};
-    const isEn = lang === 'en';
-    if (campaigns && Array.isArray(campaigns)) {
-      const sortedHistory = Array.isArray(historicalMonths)
-        ? [...historicalMonths].sort((a: any, b: any) => String(a.monthKey).localeCompare(String(b.monthKey)))
-        : [];
-      const fallback: any = generateRuleBasedAnalysis(campaigns, isEn ? 'en' : 'ar');
-      if (sortedHistory.length > 0) {
-        const prev = sortedHistory[sortedHistory.length - 1];
-        const curr = calculateAggregatedMetrics(campaigns);
-        const roasDiff = Number((curr.roas - (prev.summaryMetrics?.roas || 0)).toFixed(2));
-        fallback.historicalComparison = isEn
-          ? {
-              trendVsPreviousMonths: `Compared to ${prev.label}, ROAS changed by ${roasDiff >= 0 ? '+' : ''}${roasDiff}x and revenue moved from ${prev.summaryMetrics?.totalRevenue || 0} to ${curr.totalRevenue}.`,
-              learnedPatterns: sortedHistory.flatMap((h: any) => h.learnedTakeaways || []).slice(-4),
-              nextMonthTargets: `Maintain CPA below ${targetCpa || clientProfile?.targetCpa || curr.cpa} and scale ROAS above ${clientProfile?.targetRoas || 2.5}x.`,
-            }
-          : {
-              trendVsPreviousMonths: `مقارنة بشهر ${prev.label}، تغيّر العائد (ROAS) بمقدار ${roasDiff >= 0 ? '+' : ''}${roasDiff}x والمبيعات من ${prev.summaryMetrics?.totalRevenue || 0} إلى ${curr.totalRevenue}.`,
-              learnedPatterns: sortedHistory.flatMap((h: any) => h.learnedTakeaways || []).slice(-4),
-              nextMonthTargets: `الحفاظ على ثمن بيعة أقل من ${targetCpa || clientProfile?.targetCpa || curr.cpa} ورفع العائد فوق ${clientProfile?.targetRoas || 2.5}x.`,
-            };
-      }
-      const overall = calculateAggregatedMetrics(campaigns);
-      const platforms = calculatePlatformBreakdown(campaigns);
-      const { days, summary: dailySummary } = calculateDailyBreakdown(campaigns);
-      const adBreakdown = calculateAdBreakdown(campaigns);
-      const catchBudget = buildBoundedAiPromptContext({
-        overall,
-        platforms,
-        days,
-        dailySummary,
-        adBreakdown,
-        targetCpa,
-        clientProfile,
-        historicalMonths: sortedHistory,
-        maxChars: MAX_AI_PROMPT_CHARS,
       });
-      fallback.tokenBudget = {
-        promptChars: catchBudget.promptChars,
-        estimatedInputTokens: catchBudget.estimatedInputTokens,
-        maxOutputTokens: MAX_AI_OUTPUT_TOKENS,
-        trimmed: catchBudget.wasTrimmed,
-      };
+
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Gemini AI timeout exceeded')), 35000)
+      );
+      const response = await Promise.race([aiPromise, timeoutPromise]);
+
+      const resultText = response.text;
+      if (!resultText) {
+        throw new Error(isEn ? 'No text received from AI model.' : 'لم يتم استلام نص من نموذج الذكاء الاصطناعي.');
+      }
+
+      const parsedJson = safeParseAiJson(resultText);
+      parsedJson.generatedAt = new Date().toLocaleString(isEn ? 'en-US' : 'ar-SA');
+      parsedJson.aiModelLabel = 'Gemini 2.5 Flash';
+      parsedJson.language = isEn ? 'en' : 'ar';
+      parsedJson.tokenBudget = tokenBudgetSummary;
+      attachHistoricalComparisonFallback(parsedJson);
+      res.json(parsedJson);
+    } catch (error: any) {
+      console.error('Error generating AI campaign analysis:', error);
+      const fallback = attachHistoricalComparisonFallback(
+        generateRuleBasedAnalysis(campaigns, isEn ? 'en' : 'ar')
+      );
+      fallback.tokenBudget = tokenBudgetSummary;
       res.json(fallback);
-      return;
     }
-    res.status(500).json({
-      error: isEn
-        ? 'An error occurred while analyzing campaigns. Please try again later.'
-        : 'حدث خطأ أثناء تحليل الحملات، يرجى المحاولة لاحقاً.',
-    });
   }
+);
+
+// Return JSON 404 for unknown /api/* routes instead of falling through to SPA HTML
+app.use('/api', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'نقطة النهاية المطلوبة غير موجودة.' });
+});
+
+// Global error handler (handles malformed JSON payloads and unhandled errors cleanly)
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+    res.status(400).json({ error: 'تنسيق بيانات JSON غير صالح.' });
+    return;
+  }
+  console.error('Unhandled server error:', err);
+  res.status(err?.status || 500).json({
+    error: err?.message || 'حدث خطأ داخلي غير متوقع في الخادم.',
+  });
 });
 
 // Vite middleware in dev or static files in prod
@@ -1237,7 +1279,10 @@ if (!isProd && !process.env.VERCEL) {
   })();
 } else if (!process.env.VERCEL) {
   app.use(express.static(path.join(__dirname, 'dist')));
-  app.get('*', (_req: Request, res: Response) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET') {
+      return next();
+    }
     res.sendFile(path.join(__dirname, 'dist', 'index.html'));
   });
 
