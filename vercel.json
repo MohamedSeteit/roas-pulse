@@ -27,3 +27,12 @@
     }
   ]
 }
+
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|manifest\\.json|sw\\.js|logo\\.png|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
