@@ -1,6 +1,8 @@
 {
-  "name": "ROAS Pulse — Ad Analytics & ROAS Intelligence",
+  "id": "/",
+  "name": "ROAS Pulse",
   "short_name": "ROAS Pulse",
+  "description": "لوحة تحليلات الحملات الإعلانية والعائد على الإنفاق",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
