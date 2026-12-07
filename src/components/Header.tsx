@@ -14,11 +14,14 @@ import {
   Link2,
   Sun,
   Moon,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import type { AdPlatform, TrialStatusInfo, UserAccountPublic } from '../types/campaign';
 import { useLanguage } from '../context/LanguageContext';
 
 const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
+const DEFAULT_LOGO_PATH = '/logo.png';
 
 interface HeaderProps {
   onOpenUpload: () => void;
@@ -74,13 +77,13 @@ export const Header: React.FC<HeaderProps> = ({
     }
   });
   const [imgFailed, setImgFailed] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [isDarkLocal, setIsDarkLocal] = useState<boolean>(() =>
     typeof document !== 'undefined'
       ? document.documentElement.classList.contains('dark')
       : true
   );
 
-  // Sync logo automatically whenever updated in ReportCustomizerModal or another tab
   useEffect(() => {
     const syncLogo = () => {
       try {
@@ -103,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
     setImgFailed(false);
   }, [logoUrl]);
 
-  const activeLogo = !imgFailed ? logoUrl || storedLogo : '';
+  const activeLogo = !imgFailed ? logoUrl || storedLogo || DEFAULT_LOGO_PATH : '';
   const effectiveDark = themeMode ? themeMode === 'dark' : isDarkLocal;
 
   const handleThemeClick = () => {
@@ -121,15 +124,24 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  const platforms = [
+    { id: 'all', label: isEn ? 'All' : 'الكل', fullLabel: isEn ? 'All Channels' : 'كافة المنصات' },
+    { id: 'snapchat', label: isEn ? 'Snapchat' : 'سناب', fullLabel: isEn ? 'Snapchat' : 'سناب شات' },
+    { id: 'tiktok', label: isEn ? 'TikTok' : 'تيك توك', fullLabel: isEn ? 'TikTok' : 'تيك توك' },
+    { id: 'meta', label: 'Meta', fullLabel: isEn ? 'Meta (IG & FB)' : 'ميتا (IG & FB)' },
+    { id: 'google', label: 'Google', fullLabel: isEn ? 'Google Ads' : 'إعلانات جوجل' },
+  ];
+
   return (
-    <header className="border-b border-slate-200/90 dark:border-indigo-500/20 bg-white/90 dark:bg-slate-950/85 backdrop-blur-xl sticky top-0 z-30 no-print transition-all shadow-sm dark:shadow-indigo-950/20">
+    <header className="border-b border-slate-200/90 dark:border-indigo-500/20 bg-white/95 dark:bg-slate-950/90 backdrop-blur-xl sticky top-0 z-30 no-print transition-all shadow-sm dark:shadow-indigo-950/20">
       {/* Top Executive Gradient Accent Line */}
       <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          {/* Brand Logo & Title */}
-          <div className="flex items-center gap-3">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 lg:py-3.5">
+        {/* Top Row: Clean Single Line on Mobile, Full Toolbar on Desktop */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Brand Logo (Transparent PNG without white box) & Title */}
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onOpenCustomizer}
@@ -138,30 +150,34 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'Click to upload or customize your brand logo'
                   : 'اضغط لرفع أو تخصيص شعار العلامة التجارية'
               }
-              className="group relative w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 ring-1 ring-white/25 overflow-hidden shrink-0 transition-transform hover:scale-105 cursor-pointer"
+              className={`group relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center overflow-hidden shrink-0 transition-transform hover:scale-105 cursor-pointer ${
+                activeLogo
+                  ? 'bg-transparent'
+                  : 'bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 shadow-lg shadow-indigo-500/25 ring-1 ring-white/25'
+              }`}
             >
               {activeLogo ? (
                 <img
                   src={activeLogo}
                   alt={brandName || 'Brand Logo'}
                   onError={() => setImgFailed(true)}
-                  className="w-full h-full object-contain bg-white/95 dark:bg-slate-900 p-1"
+                  className="w-full h-full object-contain bg-transparent"
                 />
               ) : (
-                <BarChart3 className="w-6 h-6 text-white drop-shadow-sm" />
+                <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-white drop-shadow-sm" />
               )}
             </button>
 
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-purple-200 bg-clip-text text-transparent font-sans">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h1 className="text-base sm:text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-800 dark:from-white dark:via-indigo-200 dark:to-purple-200 bg-clip-text text-transparent font-sans truncate">
                   {brandName || 'ROAS Pulse'}
                 </h1>
-                <span className="text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full font-bold bg-gradient-to-r from-indigo-500/15 via-purple-500/15 to-pink-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap shrink-0">
+                <span className="hidden sm:inline-flex text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-gradient-to-r from-indigo-500/15 via-purple-500/15 to-pink-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 whitespace-nowrap shrink-0">
                   {isEn ? 'AI Ad Intelligence' : 'ذكاء اصطناعي إعلاني'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
                 {isEn
                   ? 'ROAS & CPA Analytics Dashboard (Snapchat • TikTok • Meta • Google)'
                   : 'لوحة تحليلات العائد وثمن البيعة (سناب شات • تيك توك • ميتا • جوجل)'}
@@ -169,9 +185,43 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Action Buttons & Active Icons */}
-          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
-            {/* Theme Toggle Icon (Light / Dark) */}
+          {/* Mobile Compact Quick Bar (< lg) */}
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenUpload}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm cursor-pointer whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{isEn ? 'CSV' : 'رفع CSV'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleThemeClick}
+              aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700/80 cursor-pointer"
+            >
+              {effectiveDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileToolsOpen((v) => !v)}
+              aria-expanded={mobileToolsOpen}
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                mobileToolsOpen
+                  ? 'bg-indigo-600 text-white border-indigo-500'
+                  : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80'
+              }`}
+            >
+              <span>{isEn ? 'Tools' : 'الأدوات'}</span>
+              {mobileToolsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          {/* Desktop Action Buttons (lg+) */}
+          <div className="hidden lg:flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleThemeClick}
@@ -194,16 +244,11 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            {/* Brand & Logo Customizer Icon */}
             {onOpenCustomizer && (
               <button
                 type="button"
                 onClick={onOpenCustomizer}
-                title={
-                  isEn
-                    ? 'Logo & Brand Settings'
-                    : 'إعدادات اللوجو وتخصيص التقرير'
-                }
+                title={isEn ? 'Logo & Brand Settings' : 'إعدادات اللوجو وتخصيص التقرير'}
                 aria-label={isEn ? 'Logo & Brand Settings' : 'إعدادات اللوجو وتخصيص التقرير'}
                 className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shrink-0"
               >
@@ -211,16 +256,11 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Integrations / Sync Icon */}
             {onOpenIntegrations && (
               <button
                 type="button"
                 onClick={onOpenIntegrations}
-                title={
-                  isEn
-                    ? 'Google Sheets & Gmail Integrations'
-                    : 'الربط التلقائي مع Google Sheets و Gmail'
-                }
+                title={isEn ? 'Google Sheets & Gmail Integrations' : 'الربط التلقائي مع Google Sheets و Gmail'}
                 aria-label={isEn ? 'Integrations' : 'الربط التلقائي'}
                 className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800/90 hover:bg-cyan-50 dark:hover:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shrink-0"
               >
@@ -228,7 +268,6 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Language Switcher (AR / EN) */}
             <button
               type="button"
               onClick={toggleLang}
@@ -239,7 +278,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isEn ? 'عربي' : 'EN'}</span>
             </button>
 
-            {/* Account / Free Trial / $2.95/mo Plan Button */}
             <button
               type="button"
               onClick={() => onOpenAuthModal(user ? 'billing' : 'register')}
@@ -277,7 +315,6 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
-            {/* Currency selector */}
             <div className="flex items-center bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-1 text-xs whitespace-nowrap shrink-0">
               <span className={`text-slate-500 dark:text-slate-400 ${isEn ? 'mr-1' : 'ml-1'}`}>
                 {isEn ? 'Currency:' : 'العملة:'}
@@ -296,7 +333,6 @@ export const Header: React.FC<HeaderProps> = ({
               </select>
             </div>
 
-            {/* Quick Demo Button */}
             <button
               type="button"
               onClick={onLoadDemo}
@@ -307,7 +343,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
             </button>
 
-            {/* Download Sample CSV */}
             <button
               type="button"
               onClick={onDownloadSample}
@@ -318,7 +353,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
             </button>
 
-            {/* Primary Upload CSV CTA with Pro Gradient */}
             <button
               type="button"
               onClick={onOpenUpload}
@@ -328,7 +362,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{isEn ? 'Upload CSV' : 'رفع ملف CSV'}</span>
             </button>
 
-            {/* Print / Export Report */}
             <button
               type="button"
               onClick={onOpenPrintReport}
@@ -341,41 +374,184 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Filters Bar: Platform & Date Range */}
-        <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          {/* Platform tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-            <span className={`text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1 ${isEn ? 'mr-1' : 'ml-1'}`}>
+        {/* Mobile Expandable Drawer (Hidden by default so mobile screen stays airy) */}
+        {mobileToolsOpen && (
+          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-xs animate-in fade-in duration-150">
+            {/* Date Range Row on Mobile */}
+            <div className="flex items-center justify-between gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+              <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                <span>{isEn ? 'Date:' : 'الفترة:'}</span>
+              </span>
+              {availableDates.length > 0 ? (
+                <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-200 text-[11px]">
+                  <input
+                    type="date"
+                    aria-label={isEn ? 'Start Date' : 'تاريخ البداية'}
+                    value={dateRange.start}
+                    onChange={(e) => onDateChange({ ...dateRange, start: e.target.value })}
+                    className="bg-transparent focus:outline-none"
+                  />
+                  <span className="text-slate-400">→</span>
+                  <input
+                    type="date"
+                    aria-label={isEn ? 'End Date' : 'تاريخ النهاية'}
+                    value={dateRange.end}
+                    onChange={(e) => onDateChange({ ...dateRange, end: e.target.value })}
+                    className="bg-transparent focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <span className="text-slate-500 text-[11px]">
+                  {isEn ? 'Upload CSV first' : 'ارفع ملفاً أولاً'}
+                </span>
+              )}
+            </div>
+
+            {/* Currency & Language Row */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+                <span className="text-slate-500 dark:text-slate-400">{isEn ? 'Currency:' : 'العملة:'}</span>
+                <select
+                  aria-label={isEn ? 'Currency' : 'العملة المستخدمة'}
+                  value={currency}
+                  onChange={(e) => onCurrencyChange(e.target.value)}
+                  className="bg-transparent text-slate-900 dark:text-white font-bold focus:outline-none"
+                >
+                  <option value="ر.س" className="bg-white dark:bg-slate-900">ر.س (SAR)</option>
+                  <option value="$" className="bg-white dark:bg-slate-900">$ (USD)</option>
+                  <option value="د.إ" className="bg-white dark:bg-slate-900">د.إ (AED)</option>
+                  <option value="د.ك" className="bg-white dark:bg-slate-900">د.ك (KWD)</option>
+                  <option value="ج.م" className="bg-white dark:bg-slate-900">ج.م (EGP)</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 font-bold text-slate-800 dark:text-slate-200 cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-indigo-500" />
+                <span>{isEn ? 'التبديل للعربية' : 'Switch to English'}</span>
+              </button>
+            </div>
+
+            {/* 2-Column Clean Action Grid */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onOpenPrintReport();
+                }}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Export PDF' : 'تصدير PDF'}</span>
+              </button>
+
+              {onOpenIntegrations && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileToolsOpen(false);
+                    onOpenIntegrations();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Gmail & Sheets' : 'ربط Gmail و Sheets'}</span>
+                </button>
+              )}
+
+              {onOpenCustomizer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileToolsOpen(false);
+                    onOpenCustomizer();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Customize Logo' : 'تخصيص اللوجو'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onLoadDemo();
+                }}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onDownloadSample();
+                }}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-medium bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileToolsOpen(false);
+                  onOpenAuthModal(user ? 'billing' : 'register');
+                }}
+                className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 cursor-pointer"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>
+                  {user && trial?.status === 'active'
+                    ? 'Pro • $2.95/mo'
+                    : isEn
+                    ? 'Account / Trial'
+                    : 'الحساب والاشتراك'}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Filters Bar: Single Horizontal Scrollable Pill Strip on Mobile */}
+        <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full lg:w-auto">
+            <span className={`hidden sm:flex text-slate-500 dark:text-slate-400 font-medium items-center gap-1 shrink-0 ${isEn ? 'mr-1' : 'ml-1'}`}>
               <Layers className="w-3.5 h-3.5 text-indigo-500" />
               {isEn ? 'Channel:' : 'المنصة:'}
             </span>
 
-            {[
-              { id: 'all', label: isEn ? 'All Channels' : 'كافة المنصات' },
-              { id: 'snapchat', label: isEn ? 'Snapchat' : 'سناب شات' },
-              { id: 'tiktok', label: isEn ? 'TikTok' : 'تيك توك' },
-              { id: 'meta', label: isEn ? 'Meta (IG & FB)' : 'ميتا (IG & FB)' },
-              { id: 'google', label: isEn ? 'Google Ads' : 'إعلانات جوجل' },
-            ].map((p) => {
+            {platforms.map((p) => {
               const active = selectedPlatform === p.id;
               return (
                 <button
                   key={p.id}
                   onClick={() => onSelectPlatform(p.id as AdPlatform | 'all')}
-                  className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
                     active
-                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/30 ring-1 ring-indigo-400/30'
-                      : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700/60'
+                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/30'
+                      : 'bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60'
                   }`}
                 >
-                  {p.label}
+                  <span className="sm:hidden">{p.label}</span>
+                  <span className="hidden sm:inline">{p.fullLabel}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Date range selection */}
-          <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 rounded-lg px-2.5 py-1">
+          {/* Desktop Date Range (Mobile date range is cleanly inside Tools drawer) */}
+          <div className="hidden lg:flex items-center gap-2 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 rounded-lg px-2.5 py-1 shrink-0">
             <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span className="text-slate-500 dark:text-slate-400">
               {isEn ? 'Range:' : 'الفترة:'}
@@ -386,9 +562,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="date"
                   aria-label={isEn ? 'Start Date' : 'تاريخ البداية'}
                   value={dateRange.start}
-                  onChange={(e) =>
-                    onDateChange({ ...dateRange, start: e.target.value })
-                  }
+                  onChange={(e) => onDateChange({ ...dateRange, start: e.target.value })}
                   className="bg-transparent text-slate-900 dark:text-slate-200 focus:outline-none cursor-pointer"
                 />
                 <span className="text-slate-400 dark:text-slate-500">
@@ -398,9 +572,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="date"
                   aria-label={isEn ? 'End Date' : 'تاريخ النهاية'}
                   value={dateRange.end}
-                  onChange={(e) =>
-                    onDateChange({ ...dateRange, end: e.target.value })
-                  }
+                  onChange={(e) => onDateChange({ ...dateRange, end: e.target.value })}
                   className="bg-transparent text-slate-900 dark:text-slate-200 focus:outline-none cursor-pointer"
                 />
               </div>
