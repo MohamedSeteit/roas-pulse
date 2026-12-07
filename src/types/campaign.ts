@@ -253,6 +253,7 @@ export type ThemeMode = 'dark' | 'light';
 export interface ReportCustomizationSettings {
   reportTitle: string;
   brandName: string;
+  logoUrl?: string;
   themeMode: ThemeMode;
   targetCpa: number;
   targetRoas: number;
