@@ -130,37 +130,3 @@
     page-break-before: always !important;
   }
 }
-
-/* Modern Neutral Luxury Executive Override */
-:root {
-  --brand-obsidian: #111827;
-  --brand-charcoal: #374151;
-  --brand-steel: #6b7280;
-  --brand-border: #d1d5db;
-  --brand-subtle: #e5e7eb;
-  --brand-surface: #f9fafb;
-}
-
-/* توحيد الأزرار البنفسجية السابقة إلى فحمي احترافي رايق */
-.bg-indigo-600,
-.bg-violet-600,
-.bg-purple-600 {
-  background-color: #111827 !important;
-  color: #f9fafb !important;
-}
-
-.hover\:bg-indigo-500:hover,
-.hover\:bg-indigo-700:hover,
-.hover\:bg-purple-500:hover {
-  background-color: #374151 !important;
-}
-
-.dark .bg-indigo-600,
-.dark .bg-violet-600 {
-  background-color: #f9fafb !important;
-  color: #111827 !important;
-}
-
-.dark .hover\:bg-indigo-500:hover {
-  background-color: #e5e7eb !important;
-}
