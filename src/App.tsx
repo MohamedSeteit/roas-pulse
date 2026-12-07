@@ -52,7 +52,7 @@ import {
 const TOKEN_STORAGE_KEY = 'roas_pulse_session_token';
 const THEME_STORAGE_KEY = 'roas_pulse_theme_mode';
 const REPORT_SETTINGS_STORAGE_KEY = 'roas_pulse_report_settings';
-const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
+const DEFAULT_LOGO_PATH = '/logo.png';
 
 function loadSavedReportSettings(): ReportCustomizationSettings {
   try {
@@ -64,7 +64,7 @@ function loadSavedReportSettings(): ReportCustomizationSettings {
     return {
       ...DEFAULT_REPORT_SETTINGS,
       ...parsed,
-      logoUrl: parsed.logoUrl || savedLogo || undefined,
+      logoUrl: parsed.logoUrl || savedLogo || DEFAULT_LOGO_PATH,
       themeMode:
         parsed.themeMode === 'light' || savedTheme === 'light' ? 'light' : 'dark',
       visibleSections: {
@@ -73,10 +73,9 @@ function loadSavedReportSettings(): ReportCustomizationSettings {
       },
     };
   } catch {
-    return DEFAULT_REPORT_SETTINGS;
+    return { ...DEFAULT_REPORT_SETTINGS, logoUrl: DEFAULT_LOGO_PATH };
   }
 }
-
 function persistLocalReportSettings(settings: ReportCustomizationSettings) {
   try {
     localStorage.setItem(REPORT_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
