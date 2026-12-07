@@ -40,6 +40,12 @@ export interface StoredUser {
   createdAt: string;
 }
 
+export interface StoredRoutingRules {
+  campaignKeywords?: string[];
+  emailSubjectKeywords?: string[];
+  adAccountIds?: string[];
+}
+
 interface FirestoreClientDoc {
   id: string;
   userId: string;
@@ -50,6 +56,7 @@ interface FirestoreClientDoc {
   notes: string;
   webhookToken: string;
   reportSettings: ReportCustomizationSettings;
+  routingRules?: StoredRoutingRules;
   integrations: IntegrationConnection[];
   createdAt: string;
   updatedAt: string;
@@ -71,7 +78,6 @@ function resolveServiceAccount(): ServiceAccount & {
 } {
   if (cachedServiceAccount) return cachedServiceAccount;
 
-  // 1. JSON string or base64 JSON in FIREBASE_SERVICE_ACCOUNT_JSON
   const envJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
   if (envJson) {
     try {
@@ -89,7 +95,6 @@ function resolveServiceAccount(): ServiceAccount & {
     }
   }
 
-  // 2. Split environment variables
   const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n');
@@ -105,7 +110,6 @@ function resolveServiceAccount(): ServiceAccount & {
     return cachedServiceAccount;
   }
 
-  // 3. Explicit GOOGLE_APPLICATION_CREDENTIALS path or gitignored local service account file
   const candidatePaths = [
     process.env.GOOGLE_APPLICATION_CREDENTIALS,
     path.resolve(process.cwd(), 'data/firebase-service-account.json'),
@@ -193,7 +197,6 @@ export async function verifySessionToken(token: string): Promise<string | null> 
   if (!token) return null;
   const parts = token.split('.');
 
-  // Server HMAC-SHA256 session token (2 parts)
   if (parts.length === 2) {
     const [payload, sig] = parts;
     if (!payload || !sig) return null;
@@ -220,7 +223,6 @@ export async function verifySessionToken(token: string): Promise<string | null> 
     }
   }
 
-  // Firebase Auth ID token (3-part JWT)
   if (parts.length === 3) {
     try {
       const decoded = await getFirebaseAuth().verifyIdToken(token);
@@ -343,6 +345,14 @@ function normalizeClientReportSettings(
   };
 }
 
+function normalizeRoutingRules(raw?: StoredRoutingRules): StoredRoutingRules {
+  return {
+    campaignKeywords: Array.isArray(raw?.campaignKeywords) ? raw.campaignKeywords : [],
+    emailSubjectKeywords: Array.isArray(raw?.emailSubjectKeywords) ? raw.emailSubjectKeywords : [],
+    adAccountIds: Array.isArray(raw?.adAccountIds) ? raw.adAccountIds : [],
+  };
+}
+
 async function hydrateClientProfile(docData: FirestoreClientDoc): Promise<ClientProfile> {
   const db = getDb();
   const monthsSnap = await db.collection('clients').doc(docData.id).collection('months').get();
@@ -363,11 +373,12 @@ async function hydrateClientProfile(docData: FirestoreClientDoc): Promise<Client
     notes: docData.notes || '',
     webhookToken: docData.webhookToken,
     reportSettings: normalizeClientReportSettings(docData.reportSettings),
+    routingRules: normalizeRoutingRules(docData.routingRules),
     months,
     integrations: docData.integrations || [],
     createdAt: docData.createdAt,
     updatedAt: docData.updatedAt,
-  };
+  } as ClientProfile;
 }
 
 async function createStarterClientForUser(userId: string, nowIso: string): Promise<void> {
@@ -388,6 +399,11 @@ async function createStarterClientForUser(userId: string, nowIso: string): Promi
       themeMode: 'dark',
       targetCpa: 45,
       targetRoas: 3.0,
+    },
+    routingRules: {
+      campaignKeywords: [],
+      emailSubjectKeywords: [],
+      adAccountIds: [],
     },
     integrations: [],
     createdAt: nowIso,
@@ -479,7 +495,6 @@ export async function loginUserWithEmail(params: {
   const auth = getFirebaseAuth();
   const db = getDb();
 
-  // Check Firebase Auth user first
   const authRecord = await auth.getUserByEmail(emailNorm).catch(() => null);
   if (!authRecord) {
     throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
@@ -597,6 +612,7 @@ export async function createUserClient(
     monthlyBudget?: number;
     notes?: string;
     reportSettings?: Partial<ReportCustomizationSettings>;
+    routingRules?: StoredRoutingRules;
   }
 ): Promise<ClientProfile> {
   if (!payload.name || !payload.name.trim()) {
@@ -606,6 +622,7 @@ export async function createUserClient(
   const db = getDb();
   const now = new Date().toISOString();
   const clientId = `cli_${crypto.randomBytes(6).toString('hex')}`;
+  const normalizedRules = normalizeRoutingRules(payload.routingRules);
   const docData: FirestoreClientDoc = {
     id: clientId,
     userId,
@@ -616,6 +633,7 @@ export async function createUserClient(
     notes: (payload.notes || '').trim(),
     webhookToken: `whk_${crypto.randomBytes(12).toString('hex')}`,
     reportSettings: normalizeClientReportSettings(payload.reportSettings),
+    routingRules: normalizedRules,
     integrations: [],
     createdAt: now,
     updatedAt: now,
@@ -631,11 +649,12 @@ export async function createUserClient(
     notes: docData.notes,
     webhookToken: docData.webhookToken,
     reportSettings: docData.reportSettings,
+    routingRules: docData.routingRules,
     months: {},
     integrations: [],
     createdAt: docData.createdAt,
     updatedAt: docData.updatedAt,
-  };
+  } as ClientProfile;
 }
 
 export async function updateUserClient(
@@ -648,6 +667,7 @@ export async function updateUserClient(
     monthlyBudget: number;
     notes: string;
     reportSettings: ReportCustomizationSettings;
+    routingRules: StoredRoutingRules;
     integrations: IntegrationConnection[];
   }>
 ): Promise<ClientProfile> {
@@ -671,6 +691,12 @@ export async function updateUserClient(
         ...docData.reportSettings?.visibleSections,
         ...(payload.reportSettings.visibleSections || {}),
       },
+    });
+  }
+  if (payload.routingRules !== undefined) {
+    docData.routingRules = normalizeRoutingRules({
+      ...docData.routingRules,
+      ...payload.routingRules,
     });
   }
   if (payload.integrations !== undefined) {
@@ -809,7 +835,6 @@ export async function pushWebhookEvent(
   };
   await eventsCol.doc(event.id).set(event);
 
-  // Keep latest 30 events bounded
   const allSnap = await eventsCol.get();
   if (allSnap.size > 30) {
     const sorted = allSnap.docs
