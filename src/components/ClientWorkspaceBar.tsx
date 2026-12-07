@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Plus,
@@ -18,20 +18,26 @@ import {
   Layers,
   CheckSquare,
   Square,
+  Fingerprint,
 } from 'lucide-react';
 import type {
-  ClientProfile,
   MonthOverMonthComparison,
   MonthlyTrendPoint,
   ThemeMode,
 } from '../types/campaign';
 import { formatMonthLabelAr } from '../utils/clientAnalytics';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  type ClientRoutingRules,
+  type ClientWithRouting,
+  parseRuleInput,
+  formatRuleInput,
+} from '../utils/clientRouter';
 
 interface ClientWorkspaceBarProps {
   isAuthenticated: boolean;
-  clients: ClientProfile[];
-  activeClient: ClientProfile | null;
+  clients: ClientWithRouting[];
+  activeClient: ClientWithRouting | null;
   activeMonthKey: string;
   selectedMonthKeys: string[];
   isAggregatedView: boolean;
@@ -49,7 +55,12 @@ interface ClientWorkspaceBarProps {
     currency: string;
     monthlyBudget: number;
     notes: string;
+    routingRules?: ClientRoutingRules;
   }) => Promise<void>;
+  onUpdateClientRouting?: (
+    clientId: string,
+    routingRules: ClientRoutingRules
+  ) => Promise<void>;
   onDeleteClient: (clientId: string) => Promise<void>;
   onSelectMonth: (monthKey: string) => void;
   onSelectAllMonths: () => void;
@@ -76,6 +87,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
   monthlySeries,
   onSelectClient,
   onCreateClient,
+  onUpdateClientRouting,
   onDeleteClient,
   onSelectMonth,
   onSelectAllMonths,
@@ -87,15 +99,38 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 }) => {
   const { isEn } = useLanguage();
   const [showNewClientForm, setShowNewClientForm] = useState(false);
+  const [showRoutingEditor, setShowRoutingEditor] = useState(false);
   const [showNewMonthInput, setShowNewMonthInput] = useState(false);
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [newMonthKey, setNewMonthKey] = useState('2026-12');
+
+  // New client form states
   const [newName, setNewName] = useState('');
   const [newIndustry, setNewIndustry] = useState(isEn ? 'E-Commerce' : 'تجارة إلكترونية');
   const [newCurrency, setNewCurrency] = useState('ر.س');
   const [newBudget, setNewBudget] = useState('5000');
   const [newNotes, setNewNotes] = useState('');
+  const [newCampaignKeywords, setNewCampaignKeywords] = useState('');
+  const [newEmailKeywords, setNewEmailKeywords] = useState('');
+  const [newAccountIds, setNewAccountIds] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+
+  // Edit active client routing fingerprint states
+  const [editCampaignKeywords, setEditCampaignKeywords] = useState('');
+  const [editEmailKeywords, setEditEmailKeywords] = useState('');
+  const [editAccountIds, setEditAccountIds] = useState('');
+  const [isSavingRouting, setIsSavingRouting] = useState(false);
+
+  useEffect(() => {
+    setEditCampaignKeywords(formatRuleInput(activeClient?.routingRules?.campaignKeywords));
+    setEditEmailKeywords(formatRuleInput(activeClient?.routingRules?.emailSubjectKeywords));
+    setEditAccountIds(formatRuleInput(activeClient?.routingRules?.adAccountIds));
+  }, [activeClient]);
+
+  const activeRulesCount =
+    (activeClient?.routingRules?.campaignKeywords?.length || 0) +
+    (activeClient?.routingRules?.emailSubjectKeywords?.length || 0) +
+    (activeClient?.routingRules?.adAccountIds?.length || 0);
 
   const storedMonthKeys = activeClient
     ? Object.keys(activeClient.months || {}).sort()
@@ -123,12 +158,36 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
         currency: newCurrency,
         monthlyBudget: Number(newBudget) || 0,
         notes: newNotes.trim(),
+        routingRules: {
+          campaignKeywords: parseRuleInput(newCampaignKeywords),
+          emailSubjectKeywords: parseRuleInput(newEmailKeywords),
+          adAccountIds: parseRuleInput(newAccountIds),
+        },
       });
       setNewName('');
       setNewNotes('');
+      setNewCampaignKeywords('');
+      setNewEmailKeywords('');
+      setNewAccountIds('');
       setShowNewClientForm(false);
     } finally {
       setIsCreating(false);
+    }
+  };
+
+  const handleSaveRoutingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeClient || !onUpdateClientRouting) return;
+    setIsSavingRouting(true);
+    try {
+      await onUpdateClientRouting(activeClient.id, {
+        campaignKeywords: parseRuleInput(editCampaignKeywords),
+        emailSubjectKeywords: parseRuleInput(editEmailKeywords),
+        adAccountIds: parseRuleInput(editAccountIds),
+      });
+      setShowRoutingEditor(false);
+    } finally {
+      setIsSavingRouting(false);
     }
   };
 
@@ -184,7 +243,36 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
               <button
                 type="button"
-                onClick={() => setShowNewClientForm((v) => !v)}
+                onClick={() => {
+                  setShowRoutingEditor((v) => !v);
+                  setShowNewClientForm(false);
+                }}
+                title={
+                  isEn
+                    ? 'Configure auto-routing fingerprint (Campaign keywords, Gmail subject, Account ID)'
+                    : 'تحديد بصمة العميل للربط التلقائي من نفس الإيميل أو ملفات CSV'
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                  showRoutingEditor
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : activeRulesCount > 0
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                    : 'bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                }`}
+              >
+                <Fingerprint className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Client Fingerprint' : 'بصمة التوزيع التلقائي'}</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-black/10 dark:bg-white/10 tabular-nums">
+                  {activeRulesCount}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewClientForm((v) => !v);
+                  setShowRoutingEditor(false);
+                }}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -334,6 +422,92 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
         </div>
       </div>
 
+      {/* Inline Edit Active Client Routing Fingerprint Panel */}
+      {showRoutingEditor && isAuthenticated && activeClient && (
+        <form
+          onSubmit={handleSaveRoutingSubmit}
+          className="rounded-xl bg-indigo-50/50 dark:bg-slate-950/80 border border-indigo-200 dark:border-indigo-500/30 p-3.5 space-y-3 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-200">
+              <Fingerprint className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span>
+                {isEn
+                  ? `Auto-Routing Fingerprint for "${activeClient.name}" (Filling any 1 field is enough)`
+                  : `بصمة التوزيع التلقائي للعميل "${activeClient.name}" (يكفي ملء حقل واحد فقط للتمييز من نفس الإيميل)`}
+              </span>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {isEn ? 'Separate multiple values with a comma (,)' : 'افصل بين أكثر من كلمة بفاصلة (,)'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div>
+              <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
+                {isEn ? '1. Campaign Name Keywords' : '1. كلمات مفتاحية في اسم الحملة'}
+              </label>
+              <input
+                type="text"
+                value={editCampaignKeywords}
+                onChange={(e) => setEditCampaignKeywords(e.target.value)}
+                placeholder={isEn ? 'e.g. Anaqa, Store_A' : 'مثال: Anaqa, الاناقة'}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
+                {isEn ? '2. Gmail Subject Keywords' : '2. كلمة في عنوان الإيميل (Gmail)'}
+              </label>
+              <input
+                type="text"
+                value={editEmailKeywords}
+                onChange={(e) => setEditEmailKeywords(e.target.value)}
+                placeholder={isEn ? 'e.g. Scheduled Report - Client B' : 'مثال: Scheduled Report - Client B'}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
+                {isEn ? '3. Ad Account ID / Name' : '3. رقم أو اسم الحساب الإعلاني'}
+              </label>
+              <input
+                type="text"
+                value={editAccountIds}
+                onChange={(e) => setEditAccountIds(e.target.value)}
+                placeholder={isEn ? 'e.g. act_123456, 987-654' : 'مثال: act_123456, 987-654'}
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowRoutingEditor(false)}
+              className="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-200 dark:bg-slate-800 cursor-pointer"
+            >
+              {isEn ? 'Cancel' : 'إلغاء'}
+            </button>
+            <button
+              type="submit"
+              disabled={isSavingRouting}
+              className="px-4 py-1.5 rounded-lg font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              {isSavingRouting
+                ? isEn
+                  ? 'Saving...'
+                  : 'جاري الحفظ...'
+                : isEn
+                ? 'Save Fingerprint'
+                : 'حفظ بصمة العميل'}
+            </button>
+          </div>
+        </form>
+      )}
+
       {/* Inline New Client Form */}
       {showNewClientForm && isAuthenticated && (
         <form
@@ -409,6 +583,57 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               {isEn ? 'Cancel' : 'إلغاء'}
             </button>
           </div>
+
+          {/* 3 Auto-Routing Fingerprint Fields for Multi-Client Same-Email Separation */}
+          <div className="sm:col-span-2 lg:col-span-5 pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+              <Fingerprint className="w-3.5 h-3.5" />
+              <span>
+                {isEn
+                  ? 'Auto-Routing Fingerprint (Optional — filling 1 field separates this client even from the same Gmail):'
+                  : 'بصمة تعريف العميل للربط التلقائي (اختياري — يكفي ملء حقل واحد لفصل العميل حتى لو من نفس الإيميل):'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div>
+                <label className="text-slate-600 dark:text-slate-400 block mb-1">
+                  {isEn ? 'Campaign Name Keywords' : 'كلمات مفتاحية في اسم الحملة'}
+                </label>
+                <input
+                  type="text"
+                  value={newCampaignKeywords}
+                  onChange={(e) => setNewCampaignKeywords(e.target.value)}
+                  placeholder={isEn ? 'e.g. Anaqa, Atyaf' : 'مثال: Anaqa, الاناقة'}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="text-slate-600 dark:text-slate-400 block mb-1">
+                  {isEn ? 'Email Subject Keyword' : 'كلمة في عنوان الإيميل'}
+                </label>
+                <input
+                  type="text"
+                  value={newEmailKeywords}
+                  onChange={(e) => setNewEmailKeywords(e.target.value)}
+                  placeholder={isEn ? 'e.g. Scheduled Report - Client B' : 'مثال: Scheduled Report - Client B'}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="text-slate-600 dark:text-slate-400 block mb-1">
+                  {isEn ? 'Ad Account ID / Name' : 'رقم أو اسم الحساب الإعلاني'}
+                </label>
+                <input
+                  type="text"
+                  value={newAccountIds}
+                  onChange={(e) => setNewAccountIds(e.target.value)}
+                  placeholder={isEn ? 'e.g. act_123456, 987-654' : 'مثال: act_123456, 987-654'}
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="sm:col-span-2 lg:col-span-5">
             <input
               type="text"
