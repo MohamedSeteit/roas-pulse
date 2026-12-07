@@ -327,7 +327,9 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   } catch {
     // ignore
   }
-  const activeLogo = !logoError ? reportSettings.logoUrl || savedLogo : '';
+  const activeLogo = !logoError
+    ? reportSettings.logoUrl || savedLogo || '/logo.png'
+    : '';
 
   const handlePrint = () => {
     window.print();
