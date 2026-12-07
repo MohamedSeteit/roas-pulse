@@ -117,3 +117,15 @@
     page-break-before: always !important;
   }
 }
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+.recharts-responsive-container {
+  min-width: 0 !important;
+}
