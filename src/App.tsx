@@ -315,7 +315,8 @@ function AppContent() {
       const mergedSettings: ReportCustomizationSettings = {
         ...DEFAULT_REPORT_SETTINGS,
         ...(client.reportSettings || {}),
-        logoUrl: client.reportSettings?.logoUrl || fallbackLogo || undefined,
+        logoUrl:
+          client.reportSettings?.logoUrl || fallbackLogo || DEFAULT_LOGO_PATH,
         themeMode: client.reportSettings?.themeMode === 'light' ? 'light' : 'dark',
       };
       setLocalReportSettings(mergedSettings);
