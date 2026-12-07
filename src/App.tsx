@@ -4,7 +4,14 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Upload, Link2, Sparkles } from 'lucide-react';
+import {
+  Upload,
+  Link2,
+  Sparkles,
+  LayoutDashboard,
+  Layers,
+  Target,
+} from 'lucide-react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Header } from './components/Header';
 import { ClientWorkspaceBar } from './components/ClientWorkspaceBar';
@@ -57,6 +64,12 @@ const THEME_STORAGE_KEY = 'roas_pulse_theme_mode';
 const REPORT_SETTINGS_STORAGE_KEY = 'roas_pulse_report_settings';
 const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
 const DEFAULT_LOGO_PATH = '/logo.png';
+
+type ReportSectionId =
+  | 'section-kpis'
+  | 'section-platforms'
+  | 'section-decisions'
+  | 'section-ai';
 
 function loadSavedReportSettings(): ReportCustomizationSettings {
   try {
@@ -230,6 +243,8 @@ function AppContent() {
     start: '',
     end: '',
   });
+  const [activeNavSection, setActiveNavSection] =
+    useState<ReportSectionId>('section-kpis');
 
   // Auth & $2.95/month subscription state (30-day free trial)
   const [authToken, setAuthToken] = useState<string | null>(() => {
@@ -266,6 +281,14 @@ function AppContent() {
     open: boolean;
     tab: 'register' | 'login' | 'billing';
   }>({ open: false, tab: 'register' });
+
+  const jumpToSection = useCallback((sectionId: ReportSectionId) => {
+    setActiveNavSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
 
   const navigateTo = useCallback((targetPath: string) => {
     if (window.location.pathname !== targetPath) {
@@ -514,7 +537,7 @@ function AppContent() {
     [activeClient?.months]
   );
 
-  // Auth handlers: Always clear demo data on register/login so user starts clean
+  // Auth handlers
   const handleRegister = async (payload: { email: string; password: string; name: string }) => {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
@@ -696,7 +719,6 @@ function AppContent() {
     setSelectedPlatform('all');
   };
 
-  // Load aggregated campaigns for a list of selected month keys
   const loadGroupedMonths = useCallback(
     (keys: string[]) => {
       if (!activeClient?.months) return;
@@ -747,7 +769,6 @@ function AppContent() {
     [selectedMonthKeys, loadGroupedMonths, showToast]
   );
 
-  // Persist rows for a specific client on the server, splitting automatically by YYYY-MM
   const persistRowsForClient = useCallback(
     async (
       targetClient: ClientWithRouting,
@@ -1091,7 +1112,6 @@ function AppContent() {
         return;
       }
 
-      // Guest / Demo mode (no authenticated user)
       if (!user || !activeClient) {
         const groupedByMonth = groupCampaignsByMonthKey(cleanedIncoming, activeMonthKey);
         const detectedMonths = Object.keys(groupedByMonth).sort();
@@ -1118,7 +1138,6 @@ function AppContent() {
         return;
       }
 
-      // Mode 1: Smart Auto-Route across clients by fingerprint
       if (targetClientId === 'auto' && clients.length > 1) {
         setIsSavingMonth(true);
         try {
@@ -1191,7 +1210,6 @@ function AppContent() {
         return;
       }
 
-      // Mode 2: Specific target client (either activeClient or another chosen client)
       const resolvedClient =
         (targetClientId ? clients.find((c) => c.id === targetClientId) : null) ||
         activeClient;
@@ -1289,7 +1307,7 @@ function AppContent() {
 
   return (
     <div
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 pb-16 sm:pb-0"
+      className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] flex flex-col font-sans transition-colors duration-200 pb-20 sm:pb-0"
       dir={isEn ? 'ltr' : 'rtl'}
     >
       <div className="no-print flex-1 flex flex-col">
@@ -1325,7 +1343,7 @@ function AppContent() {
               className={`rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between shadow-sm ${
                 statusToast.tone === 'error'
                   ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
-                  : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
+                  : 'bg-[#111827] dark:bg-[#1F2937] border-[#374151] text-[#F9FAFB]'
               }`}
             >
               <span>{statusToast.text}</span>
@@ -1370,19 +1388,19 @@ function AppContent() {
             onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
           />
 
-          {/* Clean Empty State for Authenticated Users with Zero Campaigns */}
+          {/* Clean Empty State (Modern Neutral Luxury Styling) */}
           {user && campaigns.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-indigo-200 dark:border-indigo-500/30 bg-gradient-to-br from-white via-indigo-50/30 to-purple-50/30 dark:from-slate-900/90 dark:via-slate-900/70 dark:to-indigo-950/30 p-8 sm:p-12 text-center space-y-5 shadow-sm">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-emerald-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/25">
+            <div className="rounded-2xl border border-[#D1D5DB] dark:border-[#374151] bg-white dark:bg-[#111827] p-8 sm:p-12 text-center space-y-5 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center mx-auto shadow-md">
                 <Sparkles className="w-7 h-7" />
               </div>
               <div className="max-w-lg mx-auto space-y-2">
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                <h2 className="text-lg sm:text-xl font-black text-[#111827] dark:text-[#F9FAFB]">
                   {isEn
-                    ? `Welcome to your workspace, ${user.name}!`
-                    : `أهلاً بك في مساحة عملك، ${user.name}!`}
+                    ? `Welcome to your executive workspace, ${user.name}`
+                    : `أهلاً بك في مساحة عملك التنفيذية، ${user.name}`}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed">
                   {isEn
                     ? 'Your dashboard is clean and ready for your real Snapchat, TikTok, Meta, and Google campaign reports. Upload a CSV/Excel file or sync Google Sheets / Gmail to begin.'
                     : 'لوحتك نظيفة وجاهزة الآن لاستقبال بيانات حملاتك الفعلية من سناب شات، تيك توك، ميتا، وجوجل. ارفع أول ملف تقرير أو اربط شيت جوجل / Gmail للبدء فوراً.'}
@@ -1393,7 +1411,7 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => setIsUploadModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#111827] hover:bg-[#374151] dark:bg-[#F9FAFB] dark:hover:bg-[#E5E7EB] text-[#F9FAFB] dark:text-[#111827] shadow-sm transition-all cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
                   <span>{isEn ? 'Upload First CSV / Excel' : 'ارفع أول ملف CSV / Excel'}</span>
@@ -1401,14 +1419,14 @@ function AppContent() {
                 <button
                   type="button"
                   onClick={() => setIsIntegrationsOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F9FAFB] hover:bg-[#E5E7EB] dark:bg-[#1F2937] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-all cursor-pointer"
                 >
                   <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>{isEn ? 'Connect Google Sheets / Gmail' : 'اربط Google Sheets / Gmail'}</span>
                 </button>
               </div>
 
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
                 {isEn ? (
                   <>
                     Need a quick preview first? Load the <strong>Demo Dataset</strong> from the top bar anytime.
@@ -1424,80 +1442,94 @@ function AppContent() {
             <>
               {/* Row 1: Executive KPI Summary Cards */}
               {reportSettings.visibleSections.kpis && (
-                <ExecutiveSummary
-                  metrics={overallMetrics}
-                  currency={currency}
-                  targetCpa={targetCpa}
-                />
+                <section id="section-kpis" className="scroll-mt-20">
+                  <ExecutiveSummary
+                    metrics={overallMetrics}
+                    currency={currency}
+                    targetCpa={targetCpa}
+                  />
+                </section>
               )}
 
               {/* Row 2: Platform Breakdown (Snapchat, TikTok, Meta, Google) */}
               {reportSettings.visibleSections.platforms && (
-                <PlatformBreakdownCard
-                  platforms={platformBreakdown}
-                  currency={currency}
-                  selectedPlatform={selectedPlatform}
-                  onSelectPlatform={setSelectedPlatform}
-                />
+                <section id="section-platforms" className="scroll-mt-20">
+                  <PlatformBreakdownCard
+                    platforms={platformBreakdown}
+                    currency={currency}
+                    selectedPlatform={selectedPlatform}
+                    onSelectPlatform={setSelectedPlatform}
+                  />
+                </section>
               )}
 
               {/* Row 3: Interactive Charts */}
               {reportSettings.visibleSections.charts && (
-                <PerformanceCharts
-                  campaigns={filteredCampaigns}
-                  dailyDays={dailyBreakdown.days}
-                  hasExactDailyData={dailyBreakdown.summary.hasExactDailyData}
-                  currency={currency}
-                />
+                <section id="section-charts" className="scroll-mt-20">
+                  <PerformanceCharts
+                    campaigns={filteredCampaigns}
+                    dailyDays={dailyBreakdown.days}
+                    hasExactDailyData={dailyBreakdown.summary.hasExactDailyData}
+                    currency={currency}
+                  />
+                </section>
               )}
 
               {/* Row 4: Day-by-Day & Ad-Level Breakdown */}
               {reportSettings.visibleSections.dailyBreakdown && (
-                <DailyAdBreakdown
-                  days={dailyBreakdown.days}
-                  summary={dailyBreakdown.summary}
-                  adBreakdown={adBreakdown}
-                  currency={currency}
-                />
+                <section id="section-daily" className="scroll-mt-20">
+                  <DailyAdBreakdown
+                    days={dailyBreakdown.days}
+                    summary={dailyBreakdown.summary}
+                    adBreakdown={adBreakdown}
+                    currency={currency}
+                  />
+                </section>
               )}
 
               {/* Row 5: Detailed Campaigns Data Table */}
               {reportSettings.visibleSections.campaignsTable && (
-                <CampaignsTable
-                  campaigns={filteredCampaigns}
-                  currency={currency}
-                  avgCpa={overallMetrics.cpa}
-                />
+                <section id="section-campaigns" className="scroll-mt-20">
+                  <CampaignsTable
+                    campaigns={filteredCampaigns}
+                    currency={currency}
+                    avgCpa={overallMetrics.cpa}
+                  />
+                </section>
               )}
 
-              {/* Row 6: AI Decision & Growth Center (Before AI Consultant) */}
-              <DecisionActionCenter
-                adBreakdown={adBreakdown}
-                platforms={platformBreakdown}
-                overallMetrics={overallMetrics}
-                currency={currency}
-                targetCpa={targetCpa}
-                targetRoas={reportSettings.targetRoas}
-              />
-
-              {/* Row 7 (Bottom): AI Campaign Intelligence & Historical Learning */}
-              {reportSettings.visibleSections.aiInsights && (
-                <AiAnalysisCard
-                  analysis={aiAnalysis}
-                  isLoading={isAiLoading}
-                  onRunAnalysis={handleRunAiAnalysis}
-                  campaigns={filteredCampaigns}
+              {/* Row 6: AI Decision & Growth Center */}
+              <section id="section-decisions" className="scroll-mt-20">
+                <DecisionActionCenter
+                  adBreakdown={adBreakdown}
+                  platforms={platformBreakdown}
+                  overallMetrics={overallMetrics}
                   currency={currency}
-                  historicalMonthsCount={previousStoredMonths.length}
-                  clientName={activeClient?.name}
+                  targetCpa={targetCpa}
+                  targetRoas={reportSettings.targetRoas}
                 />
+              </section>
+
+              {/* Row 7: AI Campaign Intelligence & Historical Learning */}
+              {reportSettings.visibleSections.aiInsights && (
+                <section id="section-ai" className="scroll-mt-20">
+                  <AiAnalysisCard
+                    analysis={aiAnalysis}
+                    isLoading={isAiLoading}
+                    onRunAnalysis={handleRunAiAnalysis}
+                    campaigns={filteredCampaigns}
+                    currency={currency}
+                    historicalMonthsCount={previousStoredMonths.length}
+                    clientName={activeClient?.name}
+                  />
+                </section>
               )}
             </>
           )}
         </main>
 
         {/* Footer with /privacy & /terms-refund links */}
-        <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-950 py-4 text-center text-xs text-slate-600 dark:text-slate-400">
+        <footer className="border-t border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] py-4 text-center text-xs text-[#6B7280] dark:text-[#9CA3AF]">
           <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
             <p>
               {isEn
@@ -1511,18 +1543,18 @@ function AppContent() {
                   e.preventDefault();
                   navigateTo('/privacy');
                 }}
-                className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
               >
                 {isEn ? 'Privacy Policy' : 'سياسة الخصوصية'}
               </a>
-              <span className="text-slate-300 dark:text-slate-700">•</span>
+              <span className="text-[#D1D5DB] dark:text-[#374151]">•</span>
               <a
                 href="/terms-refund"
                 onClick={(e) => {
                   e.preventDefault();
                   navigateTo('/terms-refund');
                 }}
-                className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
               >
                 {isEn ? 'Terms & Refund Policy' : 'الشروط والأحكام والاسترداد'}
               </a>
@@ -1530,39 +1562,65 @@ function AppContent() {
           </div>
         </footer>
 
-        {/* Fixed Mobile Bottom Quick Navigation Dock (Eliminates sticky scroll jitter) */}
-        <nav
-          aria-label={isEn ? 'Mobile Quick Actions' : 'الوصول السريع للموبايل'}
-          className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around gap-1 shadow-lg"
-        >
-          <button
-            type="button"
-            onClick={() => setIsUploadModalOpen(true)}
-            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl cursor-pointer"
+        {/* Executive Mobile Quick-Jump Dock (Direct Navigation to High-Value Report Sections) */}
+        {campaigns.length > 0 && (
+          <nav
+            aria-label={isEn ? 'Report Sections' : 'أقسام التقرير التنفيذية'}
+            className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#374151] px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-4px_20px_rgba(17,24,39,0.06)]"
           >
-            <Upload className="w-4 h-4" />
-            <span>{isEn ? 'Upload' : 'رفع CSV'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => jumpToSection('section-kpis')}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+                activeNavSection === 'section-kpis'
+                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+              }`}
+            >
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              <span>{isEn ? 'KPIs' : 'الملخص'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setIsIntegrationsOpen(true)}
-            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-cyan-600 dark:text-cyan-400 px-2.5 py-1 rounded-xl cursor-pointer"
-          >
-            <Link2 className="w-4 h-4" />
-            <span>{isEn ? 'Gmail / Sync' : 'Gmail والربط'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => jumpToSection('section-platforms')}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+                activeNavSection === 'section-platforms'
+                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Platforms' : 'المنصات'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={handleRunAiAnalysis}
-            disabled={isAiLoading || filteredCampaigns.length === 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-600 shadow-md disabled:opacity-50 cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{isEn ? 'AI Analyze' : 'تحليل AI'}</span>
-          </button>
-        </nav>
+            <button
+              type="button"
+              onClick={() => jumpToSection('section-decisions')}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+                activeNavSection === 'section-decisions'
+                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+              }`}
+            >
+              <Target className="w-3.5 h-3.5" />
+              <span>{isEn ? 'Decisions' : 'القرارات'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => jumpToSection('section-ai')}
+              className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors cursor-pointer ${
+                activeNavSection === 'section-ai'
+                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{isEn ? 'AI Advisor' : 'مستشار AI'}</span>
+            </button>
+          </nav>
+        )}
       </div>
 
       {/* Modals */}
