@@ -28,10 +28,13 @@ import type {
   AIAnalysisResult,
   UserAccountPublic,
   TrialStatusInfo,
-  ClientProfile,
   ReportCustomizationSettings,
   ThemeMode,
 } from './types/campaign';
+import type {
+  ClientRoutingRules,
+  ClientWithRouting,
+} from './utils/clientRouter';
 import {
   generateDemoCampaigns,
   calculateAggregatedMetrics,
@@ -173,6 +176,50 @@ function groupCampaignsByMonthKey(
   return groups;
 }
 
+/** Route rows across clients using each client's routingRules fingerprint */
+function bucketCampaignsByClientFingerprint(
+  rows: CampaignData[],
+  allClients: ClientWithRouting[],
+  fallbackClientId: string
+): Map<string, CampaignData[]> {
+  const buckets = new Map<string, CampaignData[]>();
+  if (allClients.length <= 1) {
+    buckets.set(fallbackClientId, rows);
+    return buckets;
+  }
+
+  for (const row of rows) {
+    const rowText = `${row.campaignName || ''} ${row.adSetName || ''} ${row.adName || ''} ${row.sourceFileName || ''}`.toLowerCase();
+    let bestClientId = fallbackClientId;
+    let bestScore = 0;
+
+    for (const candidate of allClients) {
+      const rules = candidate.routingRules;
+      if (!rules) continue;
+      let score = 0;
+      for (const acc of rules.adAccountIds || []) {
+        if (acc && rowText.includes(acc.trim().toLowerCase())) score += 5;
+      }
+      for (const subj of rules.emailSubjectKeywords || []) {
+        if (subj && rowText.includes(subj.trim().toLowerCase())) score += 4;
+      }
+      for (const kw of rules.campaignKeywords || []) {
+        if (kw && rowText.includes(kw.trim().toLowerCase())) score += 3;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestClientId = candidate.id;
+      }
+    }
+
+    const list = buckets.get(bestClientId) || [];
+    list.push(row);
+    buckets.set(bestClientId, list);
+  }
+
+  return buckets;
+}
+
 function AppContent() {
   const { isEn } = useLanguage();
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname || '/');
@@ -196,7 +243,7 @@ function AppContent() {
   const [trial, setTrial] = useState<TrialStatusInfo | null>(null);
 
   // Client segmentation & month-over-month tracking state
-  const [clients, setClients] = useState<ClientProfile[]>([]);
+  const [clients, setClients] = useState<ClientWithRouting[]>([]);
   const [activeClientId, setActiveClientId] = useState<string>('');
   const [activeMonthKey, setActiveMonthKey] = useState<string>(() => getCurrentMonthKey());
   const [selectedMonthKeys, setSelectedMonthKeys] = useState<string[]>([]);
@@ -303,7 +350,7 @@ function AppContent() {
   }, []);
 
   const applyClientAndMonth = useCallback(
-    (client: ClientProfile, preferredMonth?: string) => {
+    (client: ClientWithRouting, preferredMonth?: string) => {
       setActiveClientId(client.id);
       setCurrency(client.currency || 'ر.س');
 
@@ -364,7 +411,7 @@ function AppContent() {
             const data = await res.json();
             setUser(data.user);
             setTrial(data.trial);
-            const loadedClients: ClientProfile[] = data.clients || [];
+            const loadedClients: ClientWithRouting[] = data.clients || [];
             setClients(loadedClients);
             if (loadedClients.length > 0) {
               applyClientAndMonth(loadedClients[0]);
@@ -480,7 +527,7 @@ function AppContent() {
     setAuthToken(data.token);
     setUser(data.user);
     setTrial(data.trial);
-    const loadedClients: ClientProfile[] = data.clients || [];
+    const loadedClients: ClientWithRouting[] = data.clients || [];
     setClients(loadedClients);
     if (loadedClients.length > 0) {
       applyClientAndMonth(loadedClients[0]);
@@ -502,7 +549,7 @@ function AppContent() {
     setAuthToken(data.token);
     setUser(data.user);
     setTrial(data.trial);
-    const loadedClients: ClientProfile[] = data.clients || [];
+    const loadedClients: ClientWithRouting[] = data.clients || [];
     setClients(loadedClients);
     if (loadedClients.length > 0) {
       applyClientAndMonth(loadedClients[0]);
@@ -563,6 +610,7 @@ function AppContent() {
     currency: string;
     monthlyBudget: number;
     notes: string;
+    routingRules?: ClientRoutingRules;
   }) => {
     const res = await fetch('/api/clients', {
       method: 'POST',
@@ -578,10 +626,37 @@ function AppContent() {
       showToast(data.error || 'تعذر إنشاء العميل.', 'error');
       return;
     }
-    const created: ClientProfile = data.client;
+    const created: ClientWithRouting = data.client;
     setClients((prev) => [...prev, created]);
     applyClientAndMonth(created, getCurrentMonthKey());
     showToast(`تم إنشاء ملف العميل: ${created.name}`);
+  };
+
+  const handleUpdateClientRouting = async (
+    clientId: string,
+    routingRules: ClientRoutingRules
+  ) => {
+    if (!user) return;
+    const res = await fetch(`/api/clients/${clientId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ routingRules }),
+    });
+    const data = await res.json();
+    if (res.status === 402) {
+      setAuthModalState({ open: true, tab: 'billing' });
+      return;
+    }
+    if (!res.ok) {
+      showToast(data.error || 'تعذر حفظ بصمة العميل.', 'error');
+      return;
+    }
+    if (data.client) {
+      setClients((prev) =>
+        prev.map((c) => (c.id === data.client.id ? data.client : c))
+      );
+      showToast(`تم حفظ بصمة التوزيع التلقائي للعميل: ${data.client.name}`);
+    }
   };
 
   const handleDeleteClient = async (clientId: string) => {
@@ -672,7 +747,96 @@ function AppContent() {
     [selectedMonthKeys, loadGroupedMonths, showToast]
   );
 
-  // Auto-split multi-month campaigns by YYYY-MM and merge cleanly per platform inside each month
+  // Persist rows for a specific client on the server, splitting automatically by YYYY-MM
+  const persistRowsForClient = useCallback(
+    async (
+      targetClient: ClientWithRouting,
+      targetCampaigns: CampaignData[],
+      targetAnalysis: AIAnalysisResult | null,
+      options: {
+        replacePlatformsInMonth?: boolean;
+        forceEvenIfAggregated?: boolean;
+        silentToast?: boolean;
+      } = {}
+    ): Promise<{ updatedClient: ClientWithRouting | null; savedMonthKeys: string[] }> => {
+      if (!user || !targetClient || targetCampaigns.length === 0) {
+        return { updatedClient: null, savedMonthKeys: [] };
+      }
+      if (isAggregatedView && !options.forceEvenIfAggregated) {
+        return { updatedClient: null, savedMonthKeys: [] };
+      }
+
+      const cleanIncoming = sanitizeCampaignRows(targetCampaigns);
+      if (cleanIncoming.length === 0) {
+        if (!options.silentToast) {
+          showToast('لم يتم العثور على صفوف صالحة للحفظ.', 'error');
+        }
+        return { updatedClient: null, savedMonthKeys: [] };
+      }
+
+      const groupedByMonth = groupCampaignsByMonthKey(cleanIncoming, activeMonthKey);
+      const monthKeys = Object.keys(groupedByMonth).sort();
+      let latestUpdatedClient: ClientWithRouting | null = null;
+      let failedError = '';
+
+      for (const mKey of monthKeys) {
+        const incomingRows = groupedByMonth[mKey];
+        const baseClient = latestUpdatedClient || targetClient;
+        const existingRows = sanitizeCampaignRows(
+          baseClient.months?.[mKey]?.campaigns || []
+        );
+
+        const incomingPlatforms = new Set(incomingRows.map((r) => r.platform));
+        const keptOtherPlatforms = options.replacePlatformsInMonth
+          ? existingRows.filter((r) => !incomingPlatforms.has(r.platform))
+          : existingRows;
+
+        const finalRows =
+          options.replacePlatformsInMonth || existingRows.length > 0
+            ? [...keptOtherPlatforms, ...incomingRows]
+            : incomingRows;
+
+        const res = await fetch(
+          `/api/clients/${targetClient.id}/months/${mKey}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
+            body: JSON.stringify({
+              campaigns: finalRows,
+              label: formatMonthLabelAr(mKey),
+              aiAnalysis:
+                mKey === monthKeys[monthKeys.length - 1]
+                  ? targetAnalysis
+                  : baseClient.months?.[mKey]?.aiAnalysis || null,
+            }),
+          }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 402) {
+          setAuthModalState({ open: true, tab: 'billing' });
+          return { updatedClient: null, savedMonthKeys: [] };
+        }
+        if (res.ok && data.client) {
+          latestUpdatedClient = data.client;
+        } else {
+          failedError = data.error || `فشل الحفظ (${res.status})`;
+        }
+      }
+
+      if (latestUpdatedClient && !options.silentToast) {
+        const labels = monthKeys.map((k) => formatMonthLabelAr(k)).join(' • ');
+        showToast(
+          `تم حفظ ${cleanIncoming.length} سجل للعميل "${latestUpdatedClient.name}" في ${monthKeys.length} شهور (${labels}).`
+        );
+      } else if (!latestUpdatedClient && failedError && !options.silentToast) {
+        showToast(`تعذر الحفظ على الخادم: ${failedError}`, 'error');
+      }
+
+      return { updatedClient: latestUpdatedClient, savedMonthKeys: monthKeys };
+    },
+    [user, activeMonthKey, isAggregatedView, authHeaders, showToast]
+  );
+
   const persistMonthToServer = useCallback(
     async (
       targetCampaigns: CampaignData[],
@@ -680,92 +844,31 @@ function AppContent() {
       options: { replacePlatformsInMonth?: boolean; forceEvenIfAggregated?: boolean } = {}
     ) => {
       if (!user || !activeClient || targetCampaigns.length === 0) return;
-      if (isAggregatedView && !options.forceEvenIfAggregated) return;
-
       setIsSavingMonth(true);
       try {
-        const cleanIncoming = sanitizeCampaignRows(targetCampaigns);
-        if (cleanIncoming.length === 0) {
-          showToast('لم يتم العثور على صفوف صالحة للحفظ.', 'error');
-          return;
-        }
-
-        const groupedByMonth = groupCampaignsByMonthKey(cleanIncoming, activeMonthKey);
-        const monthKeys = Object.keys(groupedByMonth).sort();
-        let latestUpdatedClient: ClientProfile | null = null;
-        let failedError = '';
-
-        for (const mKey of monthKeys) {
-          const incomingRows = groupedByMonth[mKey];
-          const existingRows = sanitizeCampaignRows(
-            activeClient.months?.[mKey]?.campaigns || []
-          );
-
-          // Keep other platforms in the same month intact while updating uploaded platform(s)
-          const incomingPlatforms = new Set(incomingRows.map((r) => r.platform));
-          const keptOtherPlatforms = options.replacePlatformsInMonth
-            ? existingRows.filter((r) => !incomingPlatforms.has(r.platform))
-            : existingRows;
-
-          const finalRows =
-            options.replacePlatformsInMonth || existingRows.length > 0
-              ? [...keptOtherPlatforms, ...incomingRows]
-              : incomingRows;
-
-          const res = await fetch(
-            `/api/clients/${activeClient.id}/months/${mKey}`,
-            {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json', ...authHeaders },
-              body: JSON.stringify({
-                campaigns: finalRows,
-                label: formatMonthLabelAr(mKey),
-                aiAnalysis:
-                  mKey === monthKeys[monthKeys.length - 1]
-                    ? targetAnalysis
-                    : activeClient.months?.[mKey]?.aiAnalysis || null,
-              }),
-            }
-          );
-          const data = await res.json().catch(() => ({}));
-          if (res.status === 402) {
-            setAuthModalState({ open: true, tab: 'billing' });
-            return;
-          }
-          if (res.ok && data.client) {
-            latestUpdatedClient = data.client;
-          } else {
-            failedError = data.error || `فشل الحفظ (${res.status})`;
-          }
-        }
-
-        if (latestUpdatedClient) {
-          const finalClient = latestUpdatedClient;
+        const { updatedClient, savedMonthKeys } = await persistRowsForClient(
+          activeClient,
+          targetCampaigns,
+          targetAnalysis,
+          options
+        );
+        if (updatedClient) {
           setClients((prev) =>
-            prev.map((c) => (c.id === finalClient.id ? finalClient : c))
+            prev.map((c) => (c.id === updatedClient.id ? updatedClient : c))
           );
-
-          // Display all newly saved months together so the user immediately sees the full imported range
           const allSavedRows: CampaignData[] = [];
-          for (const mKey of monthKeys) {
-            const snap = finalClient.months?.[mKey];
+          for (const mKey of savedMonthKeys) {
+            const snap = updatedClient.months?.[mKey];
             if (snap?.campaigns) {
               allSavedRows.push(...sanitizeCampaignRows(snap.campaigns));
             }
           }
-          const lastSavedMonth = monthKeys[monthKeys.length - 1];
+          const lastSavedMonth = savedMonthKeys[savedMonthKeys.length - 1];
           setCampaigns(allSavedRows);
           syncDatesFromCampaigns(allSavedRows);
           setActiveMonthKey(lastSavedMonth);
-          setSelectedMonthKeys(monthKeys);
+          setSelectedMonthKeys(savedMonthKeys);
           setHasUnsavedChanges(false);
-
-          const labels = monthKeys.map((k) => formatMonthLabelAr(k)).join(' • ');
-          showToast(
-            `تم تقسيم وحفظ ${cleanIncoming.length} سجل تلقائياً في ${monthKeys.length} شهور (${labels}).`
-          );
-        } else if (failedError) {
-          showToast(`تعذر الحفظ على الخادم: ${failedError}`, 'error');
         }
       } catch (err: any) {
         showToast(`خطأ أثناء الحفظ: ${err?.message || 'غير معروف'}`, 'error');
@@ -773,15 +876,7 @@ function AppContent() {
         setIsSavingMonth(false);
       }
     },
-    [
-      user,
-      activeClient,
-      activeMonthKey,
-      isAggregatedView,
-      authHeaders,
-      syncDatesFromCampaigns,
-      showToast,
-    ]
+    [user, activeClient, persistRowsForClient, syncDatesFromCampaigns, showToast]
   );
 
   const handleSaveReportSettings = async (
@@ -826,20 +921,32 @@ function AppContent() {
     handleSaveReportSettings(nextSettings, currency);
   };
 
-  const handleSaveIntegrationUrl = async (url: string, rowCount: number) => {
-    if (!user || !activeClient) return;
+  const handleSaveIntegrationUrl = async (
+    url: string,
+    rowCount: number,
+    targetClientId?: string
+  ) => {
+    if (!user) return;
+    const targetClient =
+      (targetClientId ? clients.find((c) => c.id === targetClientId) : null) ||
+      activeClient;
+    if (!targetClient) return;
+
+    const isGmailUrl = url.startsWith('gmail://');
     const nextIntegrations = [
-      ...(activeClient.integrations || []).filter((i) => i.url !== url),
+      ...(targetClient.integrations || []).filter((i) =>
+        isGmailUrl ? !i.url?.startsWith('gmail://') : i.type !== 'google_sheet'
+      ),
       {
         id: `int_${Date.now().toString(36)}`,
         type: 'google_sheet' as const,
-        name: 'Google Sheets Sync',
+        name: isGmailUrl ? 'Gmail Auto-Sync' : 'Google Sheets Sync',
         url,
         lastSyncedAt: new Date().toISOString(),
         rowCount,
       },
     ];
-    const res = await fetch(`/api/clients/${activeClient.id}`, {
+    const res = await fetch(`/api/clients/${targetClient.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ integrations: nextIntegrations }),
@@ -973,49 +1080,159 @@ function AppContent() {
   ]);
 
   const handleImportData = useCallback(
-    (newCampaigns: CampaignData[], mode: 'replace' | 'merge' = 'replace') => {
+    async (
+      newCampaigns: CampaignData[],
+      mode: 'replace' | 'merge' = 'replace',
+      targetClientId?: string
+    ) => {
       const cleanedIncoming = sanitizeCampaignRows(newCampaigns);
       if (cleanedIncoming.length === 0) {
         showToast('لم يتم العثور على صفوف حملات صالحة للاستيراد.', 'error');
         return;
       }
 
-      const groupedByMonth = groupCampaignsByMonthKey(cleanedIncoming, activeMonthKey);
-      const detectedMonths = Object.keys(groupedByMonth).sort();
-      const latestMonth =
-        detectedMonths.length > 0 ? detectedMonths[detectedMonths.length - 1] : activeMonthKey;
+      // Guest / Demo mode (no authenticated user)
+      if (!user || !activeClient) {
+        const groupedByMonth = groupCampaignsByMonthKey(cleanedIncoming, activeMonthKey);
+        const detectedMonths = Object.keys(groupedByMonth).sort();
+        const latestMonth =
+          detectedMonths.length > 0 ? detectedMonths[detectedMonths.length - 1] : activeMonthKey;
 
-      const incomingPlatforms = new Set(cleanedIncoming.map((r) => r.platform));
-      const keptCurrentOtherPlatforms = campaigns.filter(
-        (r) => !incomingPlatforms.has(r.platform)
-      );
+        const incomingPlatforms = new Set(cleanedIncoming.map((r) => r.platform));
+        const keptCurrentOtherPlatforms = campaigns.filter(
+          (r) => !incomingPlatforms.has(r.platform)
+        );
+        const nextDisplayDataset =
+          mode === 'merge'
+            ? [...campaigns, ...cleanedIncoming]
+            : [...keptCurrentOtherPlatforms, ...cleanedIncoming];
 
-      const nextDisplayDataset =
-        mode === 'merge'
-          ? [...campaigns, ...cleanedIncoming]
-          : [...keptCurrentOtherPlatforms, ...cleanedIncoming];
-
-      setCampaigns(nextDisplayDataset);
-      setSelectedPlatform('all');
-      syncDatesFromCampaigns(nextDisplayDataset);
-      setAiAnalysis(null);
-      setActiveMonthKey(latestMonth);
-      setSelectedMonthKeys(detectedMonths.length > 0 ? detectedMonths : [latestMonth]);
-
-      // Automatically split & persist each month separately to the active client on server
-      if (user && activeClient) {
-        void persistMonthToServer(cleanedIncoming, null, {
-          replacePlatformsInMonth: mode === 'replace',
-          forceEvenIfAggregated: true,
-        });
-      } else {
+        setCampaigns(nextDisplayDataset);
+        setSelectedPlatform('all');
+        syncDatesFromCampaigns(nextDisplayDataset);
+        setAiAnalysis(null);
+        setActiveMonthKey(latestMonth);
+        setSelectedMonthKeys(detectedMonths.length > 0 ? detectedMonths : [latestMonth]);
         setHasUnsavedChanges(true);
-        if (detectedMonths.length > 1) {
-          const labels = detectedMonths.map((m) => formatMonthLabelAr(m)).join('، ');
-          showToast(`تم تقسيم البيانات إلى ${detectedMonths.length} شهور (${labels}).`);
-        } else {
-          showToast(`تم استيراد ${cleanedIncoming.length} سجل بنجاح.`);
+        showToast(`تم استيراد ${cleanedIncoming.length} سجل بنجاح.`);
+        return;
+      }
+
+      // Mode 1: Smart Auto-Route across clients by fingerprint
+      if (targetClientId === 'auto' && clients.length > 1) {
+        setIsSavingMonth(true);
+        try {
+          const buckets = bucketCampaignsByClientFingerprint(
+            cleanedIncoming,
+            clients,
+            activeClient.id
+          );
+          const updatedMap = new Map<string, ClientWithRouting>();
+          const summaryParts: string[] = [];
+          let activeClientSavedMonths: string[] = [];
+
+          for (const [cid, clientRows] of buckets.entries()) {
+            const targetC = clients.find((c) => c.id === cid);
+            if (!targetC) continue;
+            const { updatedClient, savedMonthKeys } = await persistRowsForClient(
+              targetC,
+              clientRows,
+              null,
+              {
+                replacePlatformsInMonth: mode === 'replace',
+                forceEvenIfAggregated: true,
+                silentToast: true,
+              }
+            );
+            if (updatedClient) {
+              updatedMap.set(updatedClient.id, updatedClient);
+              summaryParts.push(`${updatedClient.name} (${clientRows.length})`);
+              if (updatedClient.id === activeClient.id) {
+                activeClientSavedMonths = savedMonthKeys;
+              }
+            }
+          }
+
+          if (updatedMap.size > 0) {
+            setClients((prev) =>
+              prev.map((c) => updatedMap.get(c.id) || c)
+            );
+
+            const refreshedActive = updatedMap.get(activeClient.id);
+            if (refreshedActive && activeClientSavedMonths.length > 0) {
+              const allSavedRows: CampaignData[] = [];
+              for (const mKey of activeClientSavedMonths) {
+                const snap = refreshedActive.months?.[mKey];
+                if (snap?.campaigns) {
+                  allSavedRows.push(...sanitizeCampaignRows(snap.campaigns));
+                }
+              }
+              setCampaigns(allSavedRows);
+              syncDatesFromCampaigns(allSavedRows);
+              setActiveMonthKey(activeClientSavedMonths[activeClientSavedMonths.length - 1]);
+              setSelectedMonthKeys(activeClientSavedMonths);
+              setSelectedPlatform('all');
+              setAiAnalysis(null);
+              setHasUnsavedChanges(false);
+            } else {
+              const firstUpdated = Array.from(updatedMap.values())[0];
+              if (firstUpdated) {
+                applyClientAndMonth(firstUpdated);
+              }
+            }
+
+            showToast(
+              `تم التوزيع التلقائي الذكي وحفظ البيانات: ${summaryParts.join(' • ')}`
+            );
+          }
+        } finally {
+          setIsSavingMonth(false);
         }
+        return;
+      }
+
+      // Mode 2: Specific target client (either activeClient or another chosen client)
+      const resolvedClient =
+        (targetClientId ? clients.find((c) => c.id === targetClientId) : null) ||
+        activeClient;
+
+      setIsSavingMonth(true);
+      try {
+        const { updatedClient, savedMonthKeys } = await persistRowsForClient(
+          resolvedClient,
+          cleanedIncoming,
+          null,
+          {
+            replacePlatformsInMonth: mode === 'replace',
+            forceEvenIfAggregated: true,
+          }
+        );
+
+        if (updatedClient) {
+          setClients((prev) =>
+            prev.map((c) => (c.id === updatedClient.id ? updatedClient : c))
+          );
+
+          const allSavedRows: CampaignData[] = [];
+          for (const mKey of savedMonthKeys) {
+            const snap = updatedClient.months?.[mKey];
+            if (snap?.campaigns) {
+              allSavedRows.push(...sanitizeCampaignRows(snap.campaigns));
+            }
+          }
+          const lastSavedMonth = savedMonthKeys[savedMonthKeys.length - 1];
+          setActiveClientId(updatedClient.id);
+          setCurrency(updatedClient.currency || 'ر.س');
+          setCampaigns(allSavedRows);
+          syncDatesFromCampaigns(allSavedRows);
+          setActiveMonthKey(lastSavedMonth);
+          setSelectedMonthKeys(savedMonthKeys);
+          setSelectedPlatform('all');
+          setAiAnalysis(null);
+          setHasUnsavedChanges(false);
+        }
+      } finally {
+        setIsSavingMonth(false);
       }
     },
     [
@@ -1024,7 +1241,9 @@ function AppContent() {
       activeMonthKey,
       user,
       activeClient,
-      persistMonthToServer,
+      clients,
+      persistRowsForClient,
+      applyClientAndMonth,
       showToast,
     ]
   );
@@ -1140,6 +1359,7 @@ function AppContent() {
             monthlySeries={monthlySeries}
             onSelectClient={handleSelectClient}
             onCreateClient={handleCreateClient}
+            onUpdateClientRouting={handleUpdateClientRouting}
             onDeleteClient={handleDeleteClient}
             onSelectMonth={handleSelectMonth}
             onSelectAllMonths={handleSelectAllMonths}
@@ -1353,6 +1573,8 @@ function AppContent() {
         onLoadDemo={handleLoadDemo}
         existingCount={campaigns.length}
         authToken={authToken}
+        clients={clients}
+        activeClient={activeClient}
         onAuthRequired={(tab, msg) => {
           setIsUploadModalOpen(false);
           setAuthModalState({ open: true, tab });
@@ -1407,6 +1629,7 @@ function AppContent() {
         isOpen={isIntegrationsOpen}
         onClose={() => setIsIntegrationsOpen(false)}
         isAuthenticated={Boolean(user)}
+        clients={clients}
         activeClient={activeClient}
         authToken={authToken}
         onImportCampaigns={handleImportData}
