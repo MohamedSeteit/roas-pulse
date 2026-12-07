@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
   Plug,
@@ -17,13 +17,16 @@ import {
   Clock,
   CalendarClock,
   Sparkles,
+  Users,
+  Fingerprint,
+  ShieldAlert,
 } from 'lucide-react';
 import type {
   AdPlatform,
   CampaignData,
-  ClientProfile,
   WebhookEventItem,
 } from '../types/campaign';
+import type { ClientWithRouting } from '../utils/clientRouter';
 import {
   PLATFORM_NAMES_AR,
   PLATFORM_NAMES_EN,
@@ -37,19 +40,62 @@ interface IntegrationsModalProps {
   isOpen: boolean;
   onClose: () => void;
   isAuthenticated: boolean;
-  activeClient: ClientProfile | null;
+  clients?: ClientWithRouting[];
+  activeClient: ClientWithRouting | null;
   authToken: string | null;
-  onImportCampaigns: (campaigns: CampaignData[], mode: 'replace' | 'merge') => void;
-  onSaveIntegrationUrl: (url: string, rowCount: number) => Promise<void>;
+  onImportCampaigns: (
+    campaigns: CampaignData[],
+    mode: 'replace' | 'merge',
+    targetClientId?: string
+  ) => void;
+  onSaveIntegrationUrl: (url: string, rowCount: number, targetClientId?: string) => Promise<void>;
   onOpenAuth: () => void;
 }
 
 type ScheduleOption = 'daily_08' | 'daily_14' | 'daily_21' | 'every_6h' | 'weekly_sun';
 
+function scoreCampaignsForClient(
+  rows: CampaignData[],
+  extraText: string,
+  client: ClientWithRouting
+): number {
+  const rules = client.routingRules;
+  if (!rules) return 0;
+
+  const keywords = [
+    ...(rules.campaignKeywords || []),
+    ...(rules.emailSubjectKeywords || []),
+    ...(rules.adAccountIds || []),
+  ]
+    .map((k) => k.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (keywords.length === 0) return 0;
+
+  const haystack = [
+    extraText,
+    ...rows.slice(0, 60).flatMap((r) => [
+      r.campaignName || '',
+      r.adSetName || '',
+      r.adName || '',
+      r.sourceFileName || '',
+    ]),
+  ]
+    .join(' | ')
+    .toLowerCase();
+
+  let score = 0;
+  for (const kw of keywords) {
+    if (haystack.includes(kw)) score += 1;
+  }
+  return score;
+}
+
 export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   isOpen,
   onClose,
   isAuthenticated,
+  clients = [],
   activeClient,
   authToken,
   onImportCampaigns,
@@ -59,6 +105,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   const { isEn } = useLanguage();
   const [activeTab, setActiveTab] = useState<'gmail' | 'sheets' | 'webhook' | 'connectors'>('gmail');
   const [templateLang, setTemplateLang] = useState<'ar' | 'en'>(isEn ? 'en' : 'ar');
+  const [targetClientChoice, setTargetClientChoice] = useState<string>('active');
+
+  // Per-client isolated Google Sheet states
   const [sheetUrl, setSheetUrl] = useState('');
   const [platformHint, setPlatformHint] = useState<AdPlatform | 'auto'>('auto');
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('merge');
@@ -66,8 +115,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [fetchedCampaigns, setFetchedCampaigns] = useState<CampaignData[]>([]);
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+  const [sheetOverrideConfirmed, setSheetOverrideConfirmed] = useState(false);
 
-  // Gmail & Daily Schedule state (Strict keyword "ROAS_Pulse" to ignore marketing emails)
+  // Gmail & Daily Schedule state
   const [brandGmail, setBrandGmail] = useState('');
   const [gmailSubjectFilter, setGmailSubjectFilter] = useState('ROAS_Pulse');
   const [scheduleOption, setScheduleOption] = useState<ScheduleOption>('daily_08');
@@ -89,20 +139,77 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
     ? { Authorization: `Bearer ${authToken}` }
     : {};
 
+  const effectiveClient = useMemo(() => {
+    if (targetClientChoice === 'auto' || targetClientChoice === 'active') {
+      return activeClient;
+    }
+    return clients.find((c) => c.id === targetClientChoice) || activeClient;
+  }, [targetClientChoice, activeClient, clients]);
+
+  // Isolate Google Sheet URL & Gmail settings strictly per selected client
   useEffect(() => {
-    if (isOpen && activeClient?.integrations?.length) {
-      const savedSheet = activeClient.integrations.find((i) => i.type === 'google_sheet');
-      if (savedSheet?.url && !sheetUrl) {
-        setSheetUrl(savedSheet.url);
+    if (!isOpen) return;
+    const savedSheet = effectiveClient?.integrations?.find((i) => i.type === 'google_sheet');
+    setSheetUrl(savedSheet?.url || '');
+    setFetchedCampaigns([]);
+    setResolvedUrl(null);
+    setSheetError(null);
+    setSheetOverrideConfirmed(false);
+    setScheduleSavedMsg(null);
+    setWebhookMessage(null);
+
+    const savedGmail = effectiveClient?.integrations?.find((i) => i.url?.startsWith('gmail://'));
+    if (savedGmail?.url) {
+      try {
+        const parsed = new URL(savedGmail.url);
+        const rawMail = parsed.hostname
+          ? `${parsed.username ? parsed.username + '@' : ''}${parsed.hostname}`
+          : '';
+        setBrandGmail(decodeURIComponent(rawMail));
+        const kw = parsed.searchParams.get('keyword');
+        setGmailSubjectFilter(kw || 'ROAS_Pulse');
+        const sched = parsed.searchParams.get('schedule') as ScheduleOption | null;
+        if (sched) setScheduleOption(sched);
+        const enabledParam = parsed.searchParams.get('enabled');
+        setScheduleEnabled(enabledParam !== 'false');
+      } catch {
+        setBrandGmail('');
+      }
+    } else {
+      setBrandGmail('');
+      setGmailSubjectFilter('ROAS_Pulse');
+    }
+  }, [isOpen, effectiveClient?.id]);
+
+  // Safety lock check for Google Sheet fetched rows
+  const sheetMismatchClient = useMemo(() => {
+    if (
+      fetchedCampaigns.length === 0 ||
+      targetClientChoice === 'auto' ||
+      !effectiveClient ||
+      clients.length < 2
+    ) {
+      return null;
+    }
+    const currentScore = scoreCampaignsForClient(fetchedCampaigns, sheetUrl, effectiveClient);
+    if (currentScore > 0) return null;
+
+    let bestOther: { client: ClientWithRouting; score: number } | null = null;
+    for (const c of clients) {
+      if (c.id === effectiveClient.id) continue;
+      const sc = scoreCampaignsForClient(fetchedCampaigns, sheetUrl, c);
+      if (sc > 0 && (!bestOther || sc > bestOther.score)) {
+        bestOther = { client: c, score: sc };
       }
     }
-  }, [isOpen, activeClient]);
+    return bestOther?.client || null;
+  }, [fetchedCampaigns, sheetUrl, targetClientChoice, effectiveClient, clients]);
 
   const loadWebhookQueue = async () => {
-    if (!isAuthenticated || !activeClient) return;
+    if (!isAuthenticated || !effectiveClient) return;
     setIsWebhookLoading(true);
     try {
-      const res = await fetch(`/api/integrations/webhook-queue/${activeClient.id}`, {
+      const res = await fetch(`/api/integrations/webhook-queue/${effectiveClient.id}`, {
         headers: authHeaders,
       });
       if (res.ok) {
@@ -115,15 +222,15 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   };
 
   useEffect(() => {
-    if (isOpen && activeTab === 'webhook' && isAuthenticated && activeClient) {
+    if (isOpen && activeTab === 'webhook' && isAuthenticated && effectiveClient) {
       loadWebhookQueue();
     }
-  }, [isOpen, activeTab, isAuthenticated, activeClient?.id]);
+  }, [isOpen, activeTab, isAuthenticated, effectiveClient?.id]);
 
   if (!isOpen) return null;
 
-  const webhookEndpoint = activeClient
-    ? `${window.location.origin}/api/integrations/webhook/${activeClient.webhookToken}`
+  const webhookEndpoint = effectiveClient
+    ? `${window.location.origin}/api/integrations/webhook/${effectiveClient.webhookToken}`
     : `${window.location.origin}/api/integrations/webhook/<YOUR_CLIENT_TOKEN>`;
 
   const scheduleHourMap: Record<ScheduleOption, number> = {
@@ -138,29 +245,34 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
 
   const generatedAppsScript = `/**
  * ROAS Pulse Official Gmail Brand Report Extractor
- * Only syncs emails containing "${sanitizedKeyword}" in the subject with CSV/TSV attachments
+ * Syncs scheduled reports containing "${sanitizedKeyword}" in the subject (CSV / TSV / TXT)
+ * Automatically passes Email Subject & Filename for Multi-Client Auto-Routing
  * Schedule: ${scheduleOption}
  */
 function syncBrandReportsToRoasPulse() {
   var WEBHOOK_URL = "${webhookEndpoint}";
   var APP_KEYWORD = "${sanitizedKeyword}";
-  var SEARCH_QUERY = 'subject:"' + APP_KEYWORD + '" has:attachment (filename:csv OR filename:tsv) newer_than:2d -label:ROAS_Pulse_Synced';
+  var SEARCH_QUERY = 'subject:"' + APP_KEYWORD + '" has:attachment (filename:csv OR filename:tsv OR filename:txt) newer_than:2d -label:ROAS_Pulse_Synced';
   var label = GmailApp.getUserLabelByName("ROAS_Pulse_Synced") || GmailApp.createLabel("ROAS_Pulse_Synced");
-  var threads = GmailApp.search(SEARCH_QUERY, 0, 15);
+  var threads = GmailApp.search(SEARCH_QUERY, 0, 20);
 
   for (var i = 0; i < threads.length; i++) {
     var messages = threads[i].getMessages();
     for (var j = 0; j < messages.length; j++) {
+      var subject = messages[j].getSubject() || "";
       var attachments = messages[j].getAttachments();
       for (var k = 0; k < attachments.length; k++) {
         var file = attachments[k];
         var name = file.getName().toLowerCase();
-        if (name.endsWith(".csv") || name.endsWith(".tsv")) {
+        if (name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".txt")) {
           var csvText = file.getDataAsString("UTF-8");
           UrlFetchApp.fetch(WEBHOOK_URL, {
             method: "post",
             contentType: "text/csv; charset=utf-8",
-            headers: { "x-source-name": "Gmail: " + file.getName() },
+            headers: {
+              "x-source-name": "Gmail: " + file.getName(),
+              "x-email-subject": subject
+            },
             payload: csvText,
             muteHttpExceptions: true
           });
@@ -196,14 +308,15 @@ function installDailyScheduleTrigger() {
     e.preventDefault();
     if (isAuthenticated && brandGmail.trim()) {
       await onSaveIntegrationUrl(
-        `gmail://${brandGmail.trim()}?keyword=${encodeURIComponent(sanitizedKeyword)}&schedule=${scheduleOption}&enabled=${scheduleEnabled}`,
-        0
+        `gmail://${encodeURIComponent(brandGmail.trim())}?keyword=${encodeURIComponent(sanitizedKeyword)}&schedule=${scheduleOption}&enabled=${scheduleEnabled}`,
+        0,
+        effectiveClient?.id
       );
     }
     setScheduleSavedMsg(
       isEn
-        ? `Saved! Name your scheduled reports with "${sanitizedKeyword}" so only those reports sync automatically.`
-        : `تم الحفظ! سمِّ تقاريرك المجدولة في المنصات بكلمة "${sanitizedKeyword}" حتى يسحب السكريبت تقاريرك فقط ويتجاهل أي إيميلات تسويقية.`
+        ? `Saved for "${effectiveClient?.name || 'Client'}"! Name your scheduled reports with "${sanitizedKeyword}" so only those reports sync automatically.`
+        : `تم الحفظ للعميل "${effectiveClient?.name || ''}"! سمِّ تقاريرك المجدولة في المنصات بكلمة "${sanitizedKeyword}" حتى يسحب السكريبت تقاريرك فقط ويتجاهل أي إيميلات تسويقية.`
     );
   };
 
@@ -222,7 +335,8 @@ function installDailyScheduleTrigger() {
       );
       return;
     }
-    onImportCampaigns(parsed.data, importMode);
+    const targetId = targetClientChoice === 'auto' ? 'auto' : effectiveClient?.id;
+    onImportCampaigns(parsed.data, importMode, targetId);
     onClose();
   };
 
@@ -230,6 +344,7 @@ function installDailyScheduleTrigger() {
     e.preventDefault();
     setSheetError(null);
     setFetchedCampaigns([]);
+    setSheetOverrideConfirmed(false);
     setIsFetchingSheet(true);
     try {
       const res = await fetch('/api/integrations/fetch-sheet', {
@@ -263,9 +378,12 @@ function installDailyScheduleTrigger() {
 
   const handleConfirmSheetImport = async () => {
     if (fetchedCampaigns.length === 0) return;
-    onImportCampaigns(fetchedCampaigns, importMode);
-    if (isAuthenticated && sheetUrl.trim()) {
-      await onSaveIntegrationUrl(sheetUrl.trim(), fetchedCampaigns.length);
+    if (sheetMismatchClient && !sheetOverrideConfirmed) return;
+
+    const targetId = targetClientChoice === 'auto' ? 'auto' : effectiveClient?.id;
+    onImportCampaigns(fetchedCampaigns, importMode, targetId);
+    if (isAuthenticated && sheetUrl.trim() && effectiveClient) {
+      await onSaveIntegrationUrl(sheetUrl.trim(), fetchedCampaigns.length, effectiveClient.id);
     }
     onClose();
   };
@@ -277,11 +395,11 @@ function installDailyScheduleTrigger() {
   };
 
   const handleSimulateWebhook = async () => {
-    if (!isAuthenticated || !activeClient) return;
+    if (!isAuthenticated || !effectiveClient) return;
     setIsWebhookLoading(true);
     setWebhookMessage(null);
     try {
-      const res = await fetch(`/api/integrations/webhook-test/${activeClient.id}`, {
+      const res = await fetch(`/api/integrations/webhook-test/${effectiveClient.id}`, {
         method: 'POST',
         headers: authHeaders,
       });
@@ -299,16 +417,17 @@ function installDailyScheduleTrigger() {
   };
 
   const handleConsumeWebhooks = async () => {
-    if (!isAuthenticated || !activeClient) return;
+    if (!isAuthenticated || !effectiveClient) return;
     setIsWebhookLoading(true);
     try {
-      const res = await fetch(`/api/integrations/webhook-queue/${activeClient.id}/consume`, {
+      const res = await fetch(`/api/integrations/webhook-queue/${effectiveClient.id}/consume`, {
         method: 'POST',
         headers: authHeaders,
       });
       const json = await res.json();
       if (res.ok && Array.isArray(json.campaigns) && json.campaigns.length > 0) {
-        onImportCampaigns(json.campaigns, 'merge');
+        const targetId = targetClientChoice === 'auto' ? 'auto' : effectiveClient.id;
+        onImportCampaigns(json.campaigns, 'merge', targetId);
         await loadWebhookQueue();
         setWebhookMessage(
           isEn
@@ -378,6 +497,56 @@ function installDailyScheduleTrigger() {
           </button>
         </div>
 
+        {/* Client Isolation & Auto-Routing Selector Bar */}
+        {isAuthenticated && (effectiveClient || clients.length > 0) && (
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200">
+              <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>
+                {isEn ? 'Client Connection Scope:' : 'نطاق الربط والاستيراد للعميل:'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label={isEn ? 'Select Client Scope' : 'اختر العميل للربط'}
+                value={targetClientChoice}
+                onChange={(e) => setTargetClientChoice(e.target.value)}
+                className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              >
+                {activeClient && (
+                  <option value="active">
+                    {isEn
+                      ? `Active Client: ${activeClient.name}`
+                      : `العميل النشط: ${activeClient.name}`}
+                  </option>
+                )}
+                {clients.length > 1 && (
+                  <option value="auto">
+                    {isEn
+                      ? '✨ Shared Gmail Auto-Route (All Clients)'
+                      : '✨ إيميل واحد مشترك (توزيع تلقائي بين العملاء)'}
+                  </option>
+                )}
+                {clients
+                  .filter((c) => c.id !== activeClient?.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+
+              {clients.length > 1 && (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-[11px] font-semibold">
+                  <Fingerprint className="w-3 h-3" />
+                  {isEn ? 'Fingerprint Isolation Active' : 'عزل تلقائي ببصمة العميل'}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Tabs */}
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950/70 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
           <button
@@ -446,8 +615,8 @@ function installDailyScheduleTrigger() {
                 </p>
                 <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
                   {isEn
-                    ? `When scheduling CSV reports in Snapchat, Meta, TikTok, or Google Ads, name the report "${sanitizedKeyword} - Meta" so Gmail ignores regular marketing emails.`
-                    : `عند جدولة التقارير في سناب أو ميتا أو تيك توك أو جوجل، اجعل اسم التقرير يبدأ بـ "${sanitizedKeyword}" (مثل: ${sanitizedKeyword}_Snapchat) ليسحبه السكريبت ويتجاهل إيميلات التسويق.`}
+                    ? `When scheduling CSV reports in Snapchat, Meta, TikTok, or Google Ads, name the report "${sanitizedKeyword} - Meta" so Gmail ignores regular marketing emails and routes each client automatically.`
+                    : `عند جدولة التقارير في سناب أو ميتا أو تيك توك أو جوجل، اجعل اسم التقرير يبدأ بـ "${sanitizedKeyword}" (مثل: ${sanitizedKeyword}_Snapchat) ليسحبه السكريبت ويتجاهل إيميلات التسويق ويوزع كل عميل تلقائياً.`}
                 </p>
               </div>
             </div>
@@ -504,7 +673,9 @@ function installDailyScheduleTrigger() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div className="sm:col-span-2">
                   <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
-                    {isEn ? 'Required Subject Keyword (Ignores Marketing Emails)' : 'الكلمة المفتاحية في عنوان الإيميل (تمنع سحب إيميلات الماركتينج)'}
+                    {isEn
+                      ? 'Required Subject Keyword (Ignores Marketing Emails)'
+                      : 'الكلمة المفتاحية في عنوان الإيميل (تمنع سحب إيميلات الماركتينج)'}
                   </label>
                   <input
                     type="text"
@@ -622,23 +793,31 @@ function installDailyScheduleTrigger() {
           </div>
         )}
 
-        {/* TAB 1: Google Sheets / CSV Live URL */}
+        {/* TAB 1: Google Sheets / CSV Live URL (Isolated per client) */}
         {activeTab === 'sheets' && (
           <div className="space-y-4 text-xs">
             <form onSubmit={handleFetchSheet} className="space-y-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
-              <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                {isEn ? (
-                  <>
-                    Paste a shared <strong>Google Sheets</strong> URL (viewer access) or a direct CSV export link from{' '}
-                    <strong>Supermetrics / Funnel / Looker</strong> to pull metrics immediately:
-                  </>
-                ) : (
-                  <>
-                    الصق رابط ملف <strong>Google Sheets</strong> (المشارك للمشاهدة) أو رابط تصدير CSV من أي أداة تقارير مثل{' '}
-                    <strong>Supermetrics / Funnel / Looker</strong> وسيتم سحب الأرقام فوراً للوحة:
-                  </>
-                )}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {isEn ? (
+                    <>
+                      Dedicated Google Sheet link for{' '}
+                      <strong className="text-indigo-700 dark:text-indigo-300">
+                        {effectiveClient?.name || 'Current Client'}
+                      </strong>{' '}
+                      (isolated from other clients):
+                    </>
+                  ) : (
+                    <>
+                      رابط <strong>Google Sheets</strong> الخاص بالعميل{' '}
+                      <strong className="text-indigo-700 dark:text-indigo-300">
+                        {effectiveClient?.name || 'الحالي'}
+                      </strong>{' '}
+                      (معزول تماماً عن باقي العملاء):
+                    </>
+                  )}
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="sm:col-span-2">
@@ -728,6 +907,44 @@ function installDailyScheduleTrigger() {
               </div>
             )}
 
+            {sheetMismatchClient && effectiveClient && (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-500/60 space-y-2 text-xs">
+                <div className="flex items-start gap-2">
+                  <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <p className="font-bold text-amber-950 dark:text-amber-200">
+                    {isEn
+                      ? `Safety Warning: This Google Sheet matches "${sheetMismatchClient.name}", not "${effectiveClient.name}"!`
+                      : `تحذير أمان: بيانات هذا الشيت تطابق العميل "${sheetMismatchClient.name}" وليس "${effectiveClient.name}"!`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetClientChoice(sheetMismatchClient.id);
+                      setSheetOverrideConfirmed(false);
+                    }}
+                    className="px-3 py-1.5 rounded-lg font-bold bg-amber-600 text-white cursor-pointer"
+                  >
+                    {isEn
+                      ? `Switch to "${sheetMismatchClient.name}"`
+                      : `تحويل الاستيراد إلى "${sheetMismatchClient.name}"`}
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 text-amber-900 dark:text-amber-200 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={sheetOverrideConfirmed}
+                      onChange={(e) => setSheetOverrideConfirmed(e.target.checked)}
+                      className="rounded accent-amber-600"
+                    />
+                    <span>
+                      {isEn ? 'Confirm import here anyway' : 'تأكيد الاستيراد هنا على أي حال'}
+                    </span>
+                  </label>
+                </div>
+              </div>
+            )}
+
             {fetchedCampaigns.length > 0 && (
               <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-500/30 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -739,8 +956,9 @@ function installDailyScheduleTrigger() {
                   </span>
                   <button
                     type="button"
+                    disabled={Boolean(sheetMismatchClient) && !sheetOverrideConfirmed}
                     onClick={handleConfirmSheetImport}
-                    className="px-4 py-1.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                    className="px-4 py-1.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white cursor-pointer"
                   >
                     {isEn ? 'Confirm & Import' : 'اعتماد واستيراد للوحة'}
                   </button>
@@ -782,8 +1000,8 @@ function installDailyScheduleTrigger() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">
                       {isEn
-                        ? `Dedicated Webhook URL (${activeClient?.name}):`
-                        : `رابط Webhook المخصص (${activeClient?.name}):`}
+                        ? `Dedicated Webhook URL (${effectiveClient?.name}):`
+                        : `رابط Webhook المخصص (${effectiveClient?.name}):`}
                     </span>
                     <button
                       type="button"
