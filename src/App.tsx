@@ -52,6 +52,7 @@ import {
 const TOKEN_STORAGE_KEY = 'roas_pulse_session_token';
 const THEME_STORAGE_KEY = 'roas_pulse_theme_mode';
 const REPORT_SETTINGS_STORAGE_KEY = 'roas_pulse_report_settings';
+const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
 const DEFAULT_LOGO_PATH = '/logo.png';
 
 function loadSavedReportSettings(): ReportCustomizationSettings {
@@ -76,6 +77,7 @@ function loadSavedReportSettings(): ReportCustomizationSettings {
     return { ...DEFAULT_REPORT_SETTINGS, logoUrl: DEFAULT_LOGO_PATH };
   }
 }
+
 function persistLocalReportSettings(settings: ReportCustomizationSettings) {
   try {
     localStorage.setItem(REPORT_SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -1068,7 +1070,7 @@ function AppContent() {
 
   return (
     <div
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200"
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200 pb-16 sm:pb-0"
       dir={isEn ? 'ltr' : 'rtl'}
     >
       <div className="no-print flex-1 flex flex-col">
@@ -1120,7 +1122,7 @@ function AppContent() {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
           {/* Client Segmentation & Month-over-Month Bar */}
           <ClientWorkspaceBar
             isAuthenticated={Boolean(user)}
@@ -1308,15 +1310,15 @@ function AppContent() {
           </div>
         </footer>
 
-        {/* Mobile Bottom Quick Navigation Dock (Visible only on mobile < 640px) */}
+        {/* Fixed Mobile Bottom Quick Navigation Dock (Eliminates sticky scroll jitter) */}
         <nav
           aria-label={isEn ? 'Mobile Quick Actions' : 'الوصول السريع للموبايل'}
-          className="sm:hidden sticky bottom-0 z-40 bg-white/90 dark:bg-slate-950/90 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around gap-1 shadow-2xl"
+          className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around gap-1 shadow-lg"
         >
           <button
             type="button"
             onClick={() => setIsUploadModalOpen(true)}
-            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl"
+            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             <span>{isEn ? 'Upload' : 'رفع CSV'}</span>
@@ -1325,7 +1327,7 @@ function AppContent() {
           <button
             type="button"
             onClick={() => setIsIntegrationsOpen(true)}
-            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-cyan-600 dark:text-cyan-400 px-2.5 py-1 rounded-xl"
+            className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-cyan-600 dark:text-cyan-400 px-2.5 py-1 rounded-xl cursor-pointer"
           >
             <Link2 className="w-4 h-4" />
             <span>{isEn ? 'Gmail / Sync' : 'Gmail والربط'}</span>
@@ -1335,7 +1337,7 @@ function AppContent() {
             type="button"
             onClick={handleRunAiAnalysis}
             disabled={isAiLoading || filteredCampaigns.length === 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-600 shadow-md disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-600 shadow-md disabled:opacity-50 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isEn ? 'AI Analyze' : 'تحليل AI'}</span>
