@@ -727,34 +727,31 @@ app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Re
           }
         }
       }
-      const bucketKey = String(chosenClient.id);
-      const existingBucket = buckets.get(bucketKey);
-      if (existingBucket) {
-        existingBucket.rows.push(row);
-      } else {
-        buckets.set(bucketKey, { client: chosenClient, rows: [row] });
-      }
+      const bucket = buckets.get(chosenClient.id) || { client: chosenClient, rows: [] };
+      bucket.rows.push(row);
+      buckets.set(chosenClient.id, bucket);
     }
 
     let totalQueued = 0;
-    const routedSummary: Array<{ clientId: string; clientName: string; count: number }> = [];
+    const routedSummary: { clientId: string; clientName: string; count: number; eventId: string }[] = [];
 
     for (const { client, rows } of buckets.values()) {
-      await appendClientWebhookEvent(client.id, {
-        source: enrichedSource,
-        campaigns: rows,
-      });
+      const evt = await pushWebhookEvent(client.id, enrichedSource, rows);
       totalQueued += rows.length;
       routedSummary.push({
         clientId: client.id,
         clientName: client.name,
         count: rows.length,
+        eventId: evt.id,
       });
     }
 
     res.json({
       ok: true,
+      eventId: routedSummary[0]?.eventId,
+      receivedCount: campaigns.length,
       queuedCampaigns: totalQueued,
+      clientName: routedSummary.map((r) => r.clientName).join(', '),
       routedClients: routedSummary,
     });
   } catch (err: any) {
