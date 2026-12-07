@@ -20,8 +20,9 @@ export const MAX_AI_PROMPT_CHARS = 5200;
 export const MAX_AI_OUTPUT_TOKENS = 1600;
 
 export const DEFAULT_REPORT_SETTINGS: ReportCustomizationSettings = {
-  reportTitle: 'تقرير أداء الحملات الإعلانية والعائد على الإنفاق',
+  reportTitle: 'تقرير الأداء الإعلاني التنفيذي',
   brandName: 'ROAS Pulse',
+  logoUrl: '/logo.png',
   themeMode: 'dark',
   targetCpa: 60,
   targetRoas: 2.5,
