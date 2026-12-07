@@ -9,6 +9,42 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Executive Pro Gradients & Glass Surfaces */
+@layer utilities {
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, #4f46e5 0%, #7c3aed 52%, #059669 100%);
+  }
+
+  .bg-brand-gradient-hover:hover {
+    background-image: linear-gradient(135deg, #4338ca 0%, #6d28d9 52%, #047857 100%);
+  }
+
+  .bg-card-gradient-dark {
+    background-image: linear-gradient(145deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.92) 100%);
+  }
+
+  .text-brand-gradient {
+    background-image: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #10b981 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .dark .glass-surface {
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 }
 
@@ -24,11 +60,11 @@
   background: rgba(15, 23, 42, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.35);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.5), rgba(168, 85, 247, 0.5));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.65);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.8), rgba(168, 85, 247, 0.8));
 }
 
 @media print {
