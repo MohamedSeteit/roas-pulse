@@ -67,9 +67,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   const [fetchedCampaigns, setFetchedCampaigns] = useState<CampaignData[]>([]);
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
 
-  // Gmail & Daily Schedule state
+  // Gmail & Daily Schedule state (Strict keyword "ROAS_Pulse" to ignore marketing emails)
   const [brandGmail, setBrandGmail] = useState('');
-  const [gmailSubjectFilter, setGmailSubjectFilter] = useState('Snapchat OR TikTok OR Meta OR Google Ads');
+  const [gmailSubjectFilter, setGmailSubjectFilter] = useState('ROAS_Pulse');
   const [scheduleOption, setScheduleOption] = useState<ScheduleOption>('daily_08');
   const [scheduleEnabled, setScheduleEnabled] = useState(true);
   const [copiedScript, setCopiedScript] = useState(false);
@@ -134,14 +134,17 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
     weekly_sun: 9,
   };
 
+  const sanitizedKeyword = (gmailSubjectFilter || 'ROAS_Pulse').replace(/['"]/g, '').trim();
+
   const generatedAppsScript = `/**
  * ROAS Pulse Official Gmail Brand Report Extractor
- * Auto-syncs scheduled CSV reports from Gmail (${brandGmail || 'your-brand@gmail.com'})
+ * Only syncs emails containing "${sanitizedKeyword}" in the subject with CSV/TSV attachments
  * Schedule: ${scheduleOption}
  */
 function syncBrandReportsToRoasPulse() {
   var WEBHOOK_URL = "${webhookEndpoint}";
-  var SEARCH_QUERY = 'has:attachment (${gmailSubjectFilter.replace(/'/g, '')}) newer_than:2d -label:ROAS_Pulse_Synced';
+  var APP_KEYWORD = "${sanitizedKeyword}";
+  var SEARCH_QUERY = 'subject:"' + APP_KEYWORD + '" has:attachment (filename:csv OR filename:tsv) newer_than:2d -label:ROAS_Pulse_Synced';
   var label = GmailApp.getUserLabelByName("ROAS_Pulse_Synced") || GmailApp.createLabel("ROAS_Pulse_Synced");
   var threads = GmailApp.search(SEARCH_QUERY, 0, 15);
 
@@ -152,7 +155,7 @@ function syncBrandReportsToRoasPulse() {
       for (var k = 0; k < attachments.length; k++) {
         var file = attachments[k];
         var name = file.getName().toLowerCase();
-        if (name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".txt")) {
+        if (name.endsWith(".csv") || name.endsWith(".tsv")) {
           var csvText = file.getDataAsString("UTF-8");
           UrlFetchApp.fetch(WEBHOOK_URL, {
             method: "post",
@@ -193,14 +196,14 @@ function installDailyScheduleTrigger() {
     e.preventDefault();
     if (isAuthenticated && brandGmail.trim()) {
       await onSaveIntegrationUrl(
-        `gmail://${brandGmail.trim()}?schedule=${scheduleOption}&enabled=${scheduleEnabled}`,
+        `gmail://${brandGmail.trim()}?keyword=${encodeURIComponent(sanitizedKeyword)}&schedule=${scheduleOption}&enabled=${scheduleEnabled}`,
         0
       );
     }
     setScheduleSavedMsg(
       isEn
-        ? 'Brand Gmail report schedule saved! Copy the script below into Google Apps Script to activate daily auto-sync.'
-        : 'تم حفظ إعدادات إيميل تقارير البراند والجدول اليومي! انسخ الكود أدناه في Google Apps Script لتفعيل السحب التلقائي.'
+        ? `Saved! Name your scheduled reports with "${sanitizedKeyword}" so only those reports sync automatically.`
+        : `تم الحفظ! سمِّ تقاريرك المجدولة في المنصات بكلمة "${sanitizedKeyword}" حتى يسحب السكريبت تقاريرك فقط ويتجاهل أي إيميلات تسويقية.`
     );
   };
 
@@ -346,21 +349,21 @@ function installDailyScheduleTrigger() {
       dir={isEn ? 'ltr' : 'rtl'}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100">
-        {/* Header with 3D Gradient Icon */}
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3.5 gap-3">
-          <div className="flex items-center gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-3.5 sm:p-6 shadow-2xl space-y-4 text-slate-900 dark:text-slate-100">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Icon3D icon={Plug} variant="cyan" size="md" />
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                 {isEn
-                  ? 'Official Integrations, Gmail Reports & Daily Schedule'
-                  : 'التكاملات الشرعية، تقارير Gmail والجدولة اليومية'}
+                  ? 'Official Integrations & Gmail Auto-Sync'
+                  : 'التكاملات الرسمية وسحب تقارير Gmail'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 truncate">
                 {isEn
-                  ? 'Extract scheduled brand reports from Gmail, sync Google Sheets, or connect Webhooks'
-                  : 'استخراج تقارير البراند المجدولة من Gmail، مزامنة Google Sheets، أو الربط عبر Webhooks'}
+                  ? 'Sync scheduled reports via ROAS_Pulse keyword, Google Sheets, or Webhooks'
+                  : 'سحب التقارير المجدولة بكلمة ROAS_Pulse، أو ربط Google Sheets و Webhooks'}
               </p>
             </div>
           </div>
@@ -375,88 +378,88 @@ function installDailyScheduleTrigger() {
           </button>
         </div>
 
-        {/* Mobile-Friendly Grid / Scrollable Tabs */}
+        {/* Tabs */}
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950/70 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('gmail')}
-            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'gmail'
                 ? 'bg-gradient-to-r from-rose-500 via-indigo-600 to-violet-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Mail className="w-4 h-4 shrink-0" />
-            <span>{isEn ? 'Gmail + Schedule' : 'Gmail + جدولة يومية'}</span>
+            <Mail className="w-3.5 h-3.5 shrink-0" />
+            <span>{isEn ? 'Gmail Auto-Sync' : 'Gmail آلي'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('sheets')}
-            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'sheets'
                 ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4 shrink-0" />
-            <span>{isEn ? 'Google Sheets' : 'Google Sheets'}</span>
+            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <span>Google Sheets</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('webhook')}
-            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'webhook'
                 ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Webhook className="w-4 h-4 shrink-0" />
-            <span>{isEn ? 'Live Webhook' : 'Webhook آلي'}</span>
+            <Webhook className="w-3.5 h-3.5 shrink-0" />
+            <span>Webhook</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('connectors')}
-            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'connectors'
                 ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Layers className="w-4 h-4 shrink-0" />
-            <span>{isEn ? 'Templates' : 'قوالب المنصات'}</span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>{isEn ? 'Templates' : 'القوالب'}</span>
           </button>
         </div>
 
-        {/* TAB 0: Official Gmail Brand Report Extractor + Schedule Options */}
+        {/* TAB 0: Official Gmail Brand Report Extractor */}
         {activeTab === 'gmail' && (
-          <div className="space-y-4 text-xs">
-            <div className="rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-indigo-300/40 dark:border-indigo-500/30 p-3.5 flex items-start gap-3">
+          <div className="space-y-3.5 text-xs">
+            <div className="rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-indigo-300/40 dark:border-indigo-500/30 p-3 flex items-start gap-2.5">
               <Icon3D icon={CalendarClock} variant="violet" size="sm" />
               <div className="space-y-1">
                 <p className="font-bold text-slate-900 dark:text-white">
                   {isEn
-                    ? '100% Official & Free: Extract Scheduled Brand Reports Directly from Gmail'
-                    : 'طريقة شرعية ومجانية 100%: استخراج تقارير البراند المجدولة من Gmail يومياً'}
+                    ? `Tip: Include "${sanitizedKeyword}" in your scheduled report name`
+                    : `قاعدة الفلترة الذكية: سمِّ التقرير المجدول بكلمة "${sanitizedKeyword}"`}
                 </p>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
                   {isEn
-                    ? 'Enable "Scheduled Email Reports (CSV)" inside Snapchat, TikTok, Meta, or Google Ads to your brand Gmail, then configure your daily sync schedule below.'
-                    : 'فعّل "إرسال التقارير المجدولة بالبريد (CSV)" من داخل مدير إعلانات سناب وتيك توك وميتا وجوجل إلى إيميل البراند، وحدد توقيت السحب اليومي بالأسفل.'}
+                    ? `When scheduling CSV reports in Snapchat, Meta, TikTok, or Google Ads, name the report "${sanitizedKeyword} - Meta" so Gmail ignores regular marketing emails.`
+                    : `عند جدولة التقارير في سناب أو ميتا أو تيك توك أو جوجل، اجعل اسم التقرير يبدأ بـ "${sanitizedKeyword}" (مثل: ${sanitizedKeyword}_Snapchat) ليسحبه السكريبت ويتجاهل إيميلات التسويق.`}
                 </p>
               </div>
             </div>
 
             <form
               onSubmit={handleSaveGmailSchedule}
-              className="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 space-y-3.5"
+              className="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
-                    {isEn ? 'Brand Report Gmail Address' : 'إيميل Gmail المستقبل لتقارير البراند'}
+                    {isEn ? 'Brand Report Gmail Address' : 'إيميل Gmail المستقبل للتقارير'}
                   </label>
                   <input
                     type="email"
@@ -472,7 +475,7 @@ function installDailyScheduleTrigger() {
                 <div>
                   <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1 flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>{isEn ? 'Daily Update Schedule Options' : 'خيارات جدولة التحديث اليومي (Schedule)'}</span>
+                    <span>{isEn ? 'Daily Sync Schedule' : 'توقيت السحب اليومي'}</span>
                   </label>
                   <select
                     value={scheduleOption}
@@ -480,19 +483,19 @@ function installDailyScheduleTrigger() {
                     className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-semibold"
                   >
                     <option value="daily_08">
-                      {isEn ? 'Daily at 08:00 AM (Yesterday Full Report)' : 'يومياً الساعة 8:00 صباحاً (تقرير أمس الكامل)'}
+                      {isEn ? 'Daily at 08:00 AM' : 'يومياً الساعة 8:00 صباحاً'}
                     </option>
                     <option value="daily_14">
-                      {isEn ? 'Daily at 02:00 PM (Mid-Day Pacing Check)' : 'يومياً الساعة 2:00 ظهراً (متابعة منتصف اليوم)'}
+                      {isEn ? 'Daily at 02:00 PM' : 'يومياً الساعة 2:00 ظهراً'}
                     </option>
                     <option value="daily_21">
-                      {isEn ? 'Daily at 09:00 PM (End-of-Day Close)' : 'يومياً الساعة 9:00 مساءً (إغلاق اليوم)'}
+                      {isEn ? 'Daily at 09:00 PM' : 'يومياً الساعة 9:00 مساءً'}
                     </option>
                     <option value="every_6h">
-                      {isEn ? 'Every 6 Hours (Continuous Auto-Sync)' : 'كل 6 ساعات (تحديث تلقائي مستمر)'}
+                      {isEn ? 'Every 6 Hours' : 'كل 6 ساعات'}
                     </option>
                     <option value="weekly_sun">
-                      {isEn ? 'Weekly Summary (Every Sunday 09:00 AM)' : 'أسبوعياً (كل أحد الساعة 9:00 صباحاً)'}
+                      {isEn ? 'Weekly (Sunday 09:00 AM)' : 'أسبوعياً (كل أحد 9:00 صباحاً)'}
                     </option>
                   </select>
                 </div>
@@ -501,14 +504,14 @@ function installDailyScheduleTrigger() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div className="sm:col-span-2">
                   <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
-                    {isEn ? 'Email Subject Filter Keywords' : 'كلمات فلترة عنوان الرسالة في Gmail'}
+                    {isEn ? 'Required Subject Keyword (Ignores Marketing Emails)' : 'الكلمة المفتاحية في عنوان الإيميل (تمنع سحب إيميلات الماركتينج)'}
                   </label>
                   <input
                     type="text"
                     value={gmailSubjectFilter}
                     onChange={(e) => setGmailSubjectFilter(e.target.value)}
                     dir="ltr"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono text-[11px]"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono text-xs font-bold"
                   />
                 </div>
 
@@ -527,7 +530,7 @@ function installDailyScheduleTrigger() {
                     type="submit"
                     className="px-4 py-2 rounded-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md hover:opacity-95 cursor-pointer"
                   >
-                    {isEn ? 'Save Schedule' : 'حفظ الجدولة'}
+                    {isEn ? 'Save' : 'حفظ'}
                   </button>
                 </div>
               </div>
@@ -540,21 +543,21 @@ function installDailyScheduleTrigger() {
             )}
 
             {/* Official Google Apps Script Generator */}
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-amber-500" />
                     <span>
                       {isEn
-                        ? 'Step 2: Official Google Apps Script (Runs inside your Gmail)'
-                        : 'الخطوة 2: كود Google Apps Script الرسمي (يعمل داخل حسابك مجاناً)'}
+                        ? 'Google Apps Script (Runs inside your Gmail)'
+                        : 'كود Google Apps Script الرسمي (يعمل داخل حسابك مجاناً)'}
                     </span>
                   </h4>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {isEn
-                      ? 'Open script.google.com → New Project → Paste code → Run installDailyScheduleTrigger() once.'
-                      : 'افتح script.google.com ← مشروع جديد ← الصق الكود ← شغّل دالة installDailyScheduleTrigger مرة واحدة فقط.'}
+                      ? 'script.google.com → New Project → Paste → Run installDailyScheduleTrigger() once.'
+                      : 'افتح script.google.com ← مشروع جديد ← الصق الكود ← شغّل installDailyScheduleTrigger مرة واحدة.'}
                   </p>
                 </div>
 
@@ -567,11 +570,11 @@ function installDailyScheduleTrigger() {
                   <span>
                     {copiedScript
                       ? isEn
-                        ? 'Script Copied!'
-                        : 'تم نسخ الكود!'
+                        ? 'Copied!'
+                        : 'تم النسخ!'
                       : isEn
-                      ? 'Copy Gmail Script'
-                      : 'نسخ كود Gmail الآلي'}
+                      ? 'Copy Script'
+                      : 'نسخ الكود'}
                   </span>
                 </button>
               </div>
@@ -585,11 +588,11 @@ function installDailyScheduleTrigger() {
             </div>
 
             {/* Instant Manual Email Report Paste */}
-            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
               <span className="font-bold text-slate-800 dark:text-slate-200 block">
                 {isEn
-                  ? 'Quick Extract: Paste Email Report Table / CSV Attachment Content'
-                  : 'استخراج فوري: الصق محتوى تقرير الإيميل أو مرفق الـ CSV مباشرة'}
+                  ? 'Quick Extract: Paste CSV Attachment Content'
+                  : 'استخراج فوري: الصق محتوى مرفق الـ CSV مباشرة'}
               </span>
               <textarea
                 rows={3}
@@ -612,7 +615,7 @@ function installDailyScheduleTrigger() {
                   disabled={!rawEmailPaste.trim()}
                   className="px-4 py-2 rounded-xl font-bold bg-gradient-to-r from-emerald-500 to-teal-600 text-white disabled:opacity-40 cursor-pointer"
                 >
-                  {isEn ? 'Extract & Import Now' : 'استخراج واستيراد للوحة الآن'}
+                  {isEn ? 'Extract & Import Now' : 'استخراج واستيراد الآن'}
                 </button>
               </div>
             </div>
@@ -622,7 +625,7 @@ function installDailyScheduleTrigger() {
         {/* TAB 1: Google Sheets / CSV Live URL */}
         {activeTab === 'sheets' && (
           <div className="space-y-4 text-xs">
-            <form onSubmit={handleFetchSheet} className="space-y-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+            <form onSubmit={handleFetchSheet} className="space-y-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
               <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                 {isEn ? (
                   <>
@@ -775,7 +778,7 @@ function installDailyScheduleTrigger() {
               </div>
             ) : (
               <>
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">
                       {isEn
@@ -933,7 +936,7 @@ function installDailyScheduleTrigger() {
               ).map((conn) => (
                 <div
                   key={conn.id}
-                  className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between space-y-3"
+                  className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-3.5 flex flex-col justify-between space-y-2.5"
                 >
                   <div className="space-y-1.5">
                     <h4 className="font-bold text-slate-900 dark:text-white text-sm">
