@@ -50,13 +50,28 @@ const SHORT_PLATFORM_LABEL_EN: Record<AdPlatform, string> = {
   other: 'Other',
 };
 
-const PLATFORM_BADGE_CLASSES: Record<AdPlatform, string> = {
-  snapchat: 'bg-amber-500/15 text-amber-700 dark:text-yellow-300 border-amber-500/30',
-  tiktok: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/30',
-  meta: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
-  google: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-  other: 'bg-slate-200 dark:bg-slate-700/40 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600/40',
-};
+function MiniPlatformTag({ platform, label }: { platform: AdPlatform; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] shrink-0">
+      {platform === 'snapchat' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#FFFC00] border border-black/20 shrink-0" />
+      )}
+      {platform === 'tiktok' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#111827] border border-[#25F4EE] shrink-0" />
+      )}
+      {platform === 'meta' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#0668E1] shrink-0" />
+      )}
+      {platform === 'google' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#4285F4] shrink-0" />
+      )}
+      {platform === 'other' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#6B7280] shrink-0" />
+      )}
+      <span>{label}</span>
+    </span>
+  );
+}
 
 export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
   adBreakdown,
@@ -249,83 +264,83 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
   return (
     <section
       aria-label={isEn ? 'AI Decision & Growth Center' : 'مركز القرارات الذكي ومحاكي الميزانية'}
-      className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-white dark:bg-slate-900/70 p-5 space-y-5 shadow-sm"
+      className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-5 shadow-xs"
     >
-      {/* Header & 3-Tool Navigation */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-600 text-white">
+      {/* Clean Centered/Balanced Header */}
+      <div className="flex flex-col items-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-start gap-3 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+            <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
               <Zap className="w-4 h-4" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            </span>
+            <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB]">
               {isEn
-                ? 'AI Decision & Growth Center'
-                : 'مركز القرارات الذكي ومساعد النمو (AI Decision & Growth Center)'}
+                ? 'Decision & Growth Center'
+                : 'مركز القرارات الذكي ومساعد النمو'}
             </h3>
-            <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
-              {isEn ? 'Live Data-Driven Actions' : 'توصيات مبنية على أرقامك الفعلية'}
+            <span className="h-6 inline-flex items-center text-[11px] px-2.5 rounded-lg font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151]">
+              {isEn ? 'Live Data Actions' : 'توصيات مبنية على أرقامك الفعلية'}
             </span>
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] max-w-2xl">
             {isEn
               ? 'Turn raw metrics into instant decisions: pause bleeding ads, simulate budget shifts, and pinpoint funnel leaks'
               : 'حوّل الأرقام إلى خطوات تنفيذية: أوقف الإعلانات النازفة، حاكِ نقل الميزانية لزيادة الأرباح، واكتشف أين يضيع العملاء في مسار الشراء'}
           </p>
         </div>
+      </div>
 
-        {/* Interactive Tool Tabs */}
-        <div className="flex flex-wrap items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs self-start lg:self-auto gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('actions')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              activeTab === 'actions'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <OctagonAlert className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Bleeding & Fatigue' : 'كاشف النزيف والقرارات'}</span>
-            {actionBuckets.stopAds.length > 0 && (
-              <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                  activeTab === 'actions'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
-                }`}
-              >
-                {actionBuckets.stopAds.length}
-              </span>
-            )}
-          </button>
+      {/* Symmetrical Full-Width 3-Tool Navigation Bar (Uniform h-10 Buttons) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#F9FAFB] dark:bg-[#0B0F17] p-1.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab('actions')}
+          className={`h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl font-bold transition-colors cursor-pointer ${
+            activeTab === 'actions'
+              ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+              : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
+          }`}
+        >
+          <OctagonAlert className="w-4 h-4 shrink-0" />
+          <span>{isEn ? 'Bleeding & Fatigue' : 'كاشف النزيف والقرارات'}</span>
+          {actionBuckets.stopAds.length > 0 && (
+            <span
+              className={`px-1.5 py-0.2 rounded-md text-[10px] font-black tabular-nums ${
+                activeTab === 'actions'
+                  ? 'bg-rose-500 text-white'
+                  : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {actionBuckets.stopAds.length}
+            </span>
+          )}
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('simulator')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              activeTab === 'simulator'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{isEn ? 'What-If Simulator' : 'محاكي الميزانية (What-If)'}</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('simulator')}
+          className={`h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl font-bold transition-colors cursor-pointer ${
+            activeTab === 'simulator'
+              ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+              : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4 shrink-0" />
+          <span>{isEn ? 'What-If Simulator' : 'محاكي الميزانية (What-If)'}</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('funnel')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-              activeTab === 'funnel'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>{isEn ? 'Funnel Leak Finder' : 'تشخيص مسار التحويل'}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('funnel')}
+          className={`h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl font-bold transition-colors cursor-pointer ${
+            activeTab === 'funnel'
+              ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+              : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
+          }`}
+        >
+          <Filter className="w-4 h-4 shrink-0" />
+          <span>{isEn ? 'Funnel Leak Finder' : 'تشخيص مسار التحويل'}</span>
+        </button>
       </div>
 
       {/* =====================================================================
@@ -333,74 +348,88 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
       ===================================================================== */}
       {activeTab === 'actions' && (
         <div className="space-y-4">
+          {/* 3 Symmetrical Stock-Ticker Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/70 dark:bg-rose-950/20 p-3.5 flex items-center justify-between">
+            {/* Stop Bleeding (Red ▼) */}
+            <div className="rounded-2xl border border-rose-500/35 bg-rose-500/5 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 block">
-                  {isEn ? 'Bleeding Ads (Pause Now)' : 'إعلانات تستنزف الميزانية (أوقفها فوراً)'}
+                <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                  <span>▼</span>
+                  <span>{isEn ? 'Bleeding Ads (Pause Now)' : 'إعلانات تستنزف الميزانية (أوقفها فوراً)'}</span>
                 </span>
-                <p className="text-lg font-black text-rose-800 dark:text-rose-200 mt-0.5 tabular-nums">
+                <p className="text-xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
                   {actionBuckets.stopAds.length} {isEn ? 'Ads' : 'إعلان'}
                 </p>
               </div>
               <div className={isEn ? 'text-right' : 'text-left'}>
-                <span className="text-[10px] text-slate-600 dark:text-slate-400 block">
+                <span className="text-[10px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
                   {isEn ? 'Direct Savings:' : 'وفر مباشر متوقع:'}
                 </span>
-                <span className="text-sm font-black text-rose-700 dark:text-rose-300 tabular-nums">
+                <span className="text-sm font-black text-rose-600 dark:text-rose-400 tabular-nums">
                   {actionBuckets.totalWastedSpend.toLocaleString()} {currency}
                 </span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 p-3.5 flex items-center justify-between">
+            {/* Refresh Creative (Orange ▬) */}
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/5 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 block">
-                  {isEn ? 'Fatigued Ads (Refresh Creative)' : 'إعلانات بها إجهاد (جدّد الفيديو/التصميم)'}
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                  <span>▬</span>
+                  <span>{isEn ? 'Fatigued Ads (Refresh)' : 'إعلانات بها إجهاد (جدّد الفيديو/التصميم)'}</span>
                 </span>
-                <p className="text-lg font-black text-amber-800 dark:text-amber-200 mt-0.5 tabular-nums">
+                <p className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
                   {actionBuckets.refreshAds.length} {isEn ? 'Ads' : 'إعلان'}
                 </p>
               </div>
-              <RefreshCw className="w-6 h-6 text-amber-600 dark:text-amber-400 opacity-80" />
+              <div className={isEn ? 'text-right' : 'text-left'}>
+                <span className="text-[10px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
+                  {isEn ? 'Status:' : 'الإجراء المطلوب:'}
+                </span>
+                <span className="text-xs font-black text-amber-600 dark:text-amber-400">
+                  {isEn ? 'New Hooks' : 'تغيير الهوك'}
+                </span>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 p-3.5 flex items-center justify-between">
+            {/* Scale Up (Green ▲) */}
+            <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/5 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">
-                  {isEn ? 'Winning Ads (Ready to Scale)' : 'إعلانات نجوم جاهزة للتوسع (Scale Up)'}
+                <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                  <span>▲</span>
+                  <span>{isEn ? 'Winning Ads (Scale Up)' : 'إعلانات نجوم جاهزة للتوسع (Scale Up)'}</span>
                 </span>
-                <p className="text-lg font-black text-emerald-800 dark:text-emerald-200 mt-0.5 tabular-nums">
+                <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
                   {actionBuckets.scaleAds.length} {isEn ? 'Ads' : 'إعلان'}
                 </p>
               </div>
               <div className={isEn ? 'text-right' : 'text-left'}>
-                <span className="text-[10px] text-slate-600 dark:text-slate-400 block">
+                <span className="text-[10px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
                   {isEn ? 'Generated Sales:' : 'مبيعاتها المحققة:'}
                 </span>
-                <span className="text-sm font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
+                <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
                   {actionBuckets.totalScaleRevenue.toLocaleString()} {currency}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* 3 Columns */}
+          {/* 3 Detailed Ad Action Columns */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Column 1: STOP */}
-            <div className="rounded-xl border border-rose-200 dark:border-rose-500/25 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between border-b border-rose-200/70 dark:border-rose-500/20 pb-2">
-                <span className="text-xs font-black text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1F2937] pb-2">
+                <span className="text-xs font-black text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
                   <OctagonAlert className="w-4 h-4" />
                   {isEn ? '1. Stop Bleeding Immediately' : '1. أوقف فوراً (Stop Bleeding)'}
                 </span>
-                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                   ROAS &lt; 1.5x
                 </span>
               </div>
 
               {actionBuckets.stopAds.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500 space-y-1">
+                <div className="py-6 text-center text-xs text-[#6B7280] space-y-1">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto" />
                   <p>{isEn ? 'Great! No bleeding ads detected.' : 'ممتاز! لا توجد إعلانات نازفة حالياً.'}</p>
                 </div>
@@ -409,25 +438,19 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
                   {actionBuckets.stopAds.slice(0, 6).map((ad) => (
                     <div
                       key={ad.key}
-                      className="rounded-lg bg-white dark:bg-slate-900 border border-rose-200/80 dark:border-rose-500/20 p-2.5 space-y-1.5"
+                      className="rounded-xl bg-white dark:bg-[#111827] border border-rose-500/25 p-2.5 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-1" title={ad.adName}>
+                        <p className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] line-clamp-1" title={ad.adName}>
                           {ad.adName}
                         </p>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
-                            PLATFORM_BADGE_CLASSES[ad.platform]
-                          }`}
-                        >
-                          {shortLabel[ad.platform]}
-                        </span>
+                        <MiniPlatformTag platform={ad.platform} label={shortLabel[ad.platform]} />
                       </div>
                       <div className="flex items-center justify-between text-[11px] tabular-nums">
-                        <span className="text-rose-700 dark:text-rose-300 font-bold">
-                          {isEn ? 'Spend' : 'صرف'}: {ad.spend.toLocaleString()} {currency}
+                        <span className="text-rose-600 dark:text-rose-400 font-bold">
+                          ▼ {isEn ? 'Spend' : 'صرف'}: {ad.spend.toLocaleString()} {currency}
                         </span>
-                        <span className="text-slate-600 dark:text-slate-400">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF]">
                           {isEn ? 'Sales' : 'مبيعات'}: {ad.revenue.toLocaleString()} ({ad.roas}x)
                         </span>
                       </div>
@@ -447,9 +470,9 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
             </div>
 
             {/* Column 2: REFRESH CREATIVE */}
-            <div className="rounded-xl border border-amber-200 dark:border-amber-500/25 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between border-b border-amber-200/70 dark:border-amber-500/20 pb-2">
-                <span className="text-xs font-black text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1F2937] pb-2">
+                <span className="text-xs font-black text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                   <RefreshCw className="w-4 h-4" />
                   {isEn ? '2. Refresh Creative (Fatigue)' : '2. جدّد التصميم (Ad Fatigue)'}
                 </span>
@@ -459,7 +482,7 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
               </div>
 
               {actionBuckets.refreshAds.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500 space-y-1">
+                <div className="py-6 text-center text-xs text-[#6B7280] space-y-1">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto" />
                   <p>{isEn ? 'Creatives are stable with no severe fatigue.' : 'التصاميم الإعلانية مستقرة ولا تظهر إجهاداً حاداً.'}</p>
                 </div>
@@ -468,29 +491,23 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
                   {actionBuckets.refreshAds.slice(0, 6).map((ad) => (
                     <div
                       key={ad.key}
-                      className="rounded-lg bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-500/20 p-2.5 space-y-1.5"
+                      className="rounded-xl bg-white dark:bg-[#111827] border border-amber-500/25 p-2.5 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-1" title={ad.adName}>
+                        <p className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] line-clamp-1" title={ad.adName}>
                           {ad.adName}
                         </p>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
-                            PLATFORM_BADGE_CLASSES[ad.platform]
-                          }`}
-                        >
-                          {shortLabel[ad.platform]}
-                        </span>
+                        <MiniPlatformTag platform={ad.platform} label={shortLabel[ad.platform]} />
                       </div>
                       <div className="flex items-center justify-between text-[11px] tabular-nums">
-                        <span className="text-slate-700 dark:text-slate-300 font-semibold">
+                        <span className="text-[#374151] dark:text-[#D1D5DB] font-semibold">
                           ROAS: {ad.roas}x • CTR: {ad.ctr}%
                         </span>
-                        <span className="text-amber-700 dark:text-amber-300 font-bold">
-                          CPA: {ad.cpa} {currency}
+                        <span className="text-amber-600 dark:text-amber-400 font-bold">
+                          ▬ CPA: {ad.cpa} {currency}
                         </span>
                       </div>
-                      <p className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
                         {isEn
                           ? `Audience saturation after ${ad.daysActive} days — test 2-3 new video hooks.`
                           : `الجمهور تشبّع من الإعلان خلال ${ad.daysActive} يوم — أضف 2-3 هوكات جديدة.`}
@@ -502,9 +519,9 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
             </div>
 
             {/* Column 3: SCALE UP */}
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-500/25 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between border-b border-emerald-200/70 dark:border-emerald-500/20 pb-2">
-                <span className="text-xs font-black text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1F2937] pb-2">
+                <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                   <Rocket className="w-4 h-4" />
                   {isEn ? '3. Scale Winning Ads' : '3. ضاعف الميزانية (Scale Up)'}
                 </span>
@@ -514,7 +531,7 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
               </div>
 
               {actionBuckets.scaleAds.length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500 space-y-1">
+                <div className="py-6 text-center text-xs text-[#6B7280] space-y-1">
                   <AlertTriangle className="w-5 h-5 text-amber-500 mx-auto" />
                   <p>{isEn ? 'No ads crossed the safe scaling threshold yet.' : 'لا يوجد إعلان تخطى سقف التوسع الآمن بعد.'}</p>
                 </div>
@@ -523,29 +540,23 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
                   {actionBuckets.scaleAds.slice(0, 6).map((ad) => (
                     <div
                       key={ad.key}
-                      className="rounded-lg bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-500/20 p-2.5 space-y-1.5"
+                      className="rounded-xl bg-white dark:bg-[#111827] border border-emerald-500/25 p-2.5 space-y-1.5"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-bold text-slate-900 dark:text-slate-100 line-clamp-1" title={ad.adName}>
+                        <p className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] line-clamp-1" title={ad.adName}>
                           {ad.adName}
                         </p>
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
-                            PLATFORM_BADGE_CLASSES[ad.platform]
-                          }`}
-                        >
-                          {shortLabel[ad.platform]}
-                        </span>
+                        <MiniPlatformTag platform={ad.platform} label={shortLabel[ad.platform]} />
                       </div>
                       <div className="flex items-center justify-between text-[11px] tabular-nums">
-                        <span className="text-emerald-700 dark:text-emerald-400 font-black">
-                          ROAS: {ad.roas}x ({ad.purchases} {isEn ? 'orders' : 'طلب'})
+                        <span className="text-emerald-600 dark:text-emerald-400 font-black">
+                          ▲ ROAS: {ad.roas}x ({ad.purchases} {isEn ? 'orders' : 'طلب'})
                         </span>
-                        <span className="text-slate-600 dark:text-slate-400">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF]">
                           CPA: {ad.cpa} {currency}
                         </span>
                       </div>
-                      <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">
+                      <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
                         {isEn
                           ? 'Increase ad set budget by +20% every 48h to keep algorithm stable.'
                           : 'ارفع ميزانية المجموعة بنسبة +20% كل 48 ساعة للحفاظ على ثبات العائد.'}
@@ -564,26 +575,26 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
       ===================================================================== */}
       {activeTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4 space-y-4">
+          <div className="lg:col-span-7 rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <ArrowLeftRight className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] flex items-center gap-1.5">
+                <ArrowLeftRight className="w-4 h-4 text-[#374151] dark:text-[#D1D5DB]" />
                 {isEn ? 'Simulate Budget Shift Between Channels' : 'اختر مسار نقل الميزانية بين المنصات'}
               </span>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[#6B7280]">
                 {isEn ? 'Auto -15% scaling buffer' : 'معامل تحفظ تلقائي (-15% عند التوسع)'}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-bold text-[#374151] dark:text-[#D1D5DB] mb-1">
                   {isEn ? 'Pull budget from (Lower ROAS):' : 'اسحب ميزانية من (الأقل كفاءة):'}
                 </label>
                 <select
                   value={sourcePlatform}
                   onChange={(e) => setSourcePlatform(e.target.value as AdPlatform)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-slate-100 px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="h-9 w-full rounded-xl border border-[#D1D5DB] dark:border-[#374151] bg-white dark:bg-[#111827] text-xs font-bold text-[#111827] dark:text-[#F9FAFB] px-3 focus:outline-none"
                 >
                   {sortedPlatformsByRoas.map((p) => (
                     <option key={p.platform} value={p.platform}>
@@ -594,13 +605,13 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-bold text-[#374151] dark:text-[#D1D5DB] mb-1">
                   {isEn ? 'Reallocate into (Winner Channel):' : 'وضخّها في (المنصة الرابحة):'}
                 </label>
                 <select
                   value={targetPlatform}
                   onChange={(e) => setTargetPlatform(e.target.value as AdPlatform)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-slate-100 px-3 py-2 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="h-9 w-full rounded-xl border border-[#D1D5DB] dark:border-[#374151] bg-white dark:bg-[#111827] text-xs font-bold text-[#111827] dark:text-[#F9FAFB] px-3 focus:outline-none"
                 >
                   {sortedPlatformsByRoas.map((p) => (
                     <option key={p.platform} value={p.platform}>
@@ -613,10 +624,10 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
 
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                <span className="font-bold text-[#374151] dark:text-[#D1D5DB]">
                   {isEn ? 'Simulated Budget Shift:' : 'المبلغ المنقول للتجربة:'}
                 </span>
-                <span className="text-base font-black text-indigo-700 dark:text-indigo-300 tabular-nums">
+                <span className="text-base font-black text-[#111827] dark:text-[#F9FAFB] tabular-nums">
                   {shiftAmount.toLocaleString()} {currency}
                 </span>
               </div>
@@ -627,9 +638,9 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
                 step={Math.max(10, Math.round(maxShiftableBudget / 50))}
                 value={shiftAmount}
                 onChange={(e) => setShiftAmount(Number(e.target.value))}
-                className="w-full accent-indigo-600 cursor-pointer"
+                className="w-full accent-[#111827] dark:accent-[#F9FAFB] cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-slate-500 tabular-nums">
+              <div className="flex justify-between text-[10px] text-[#6B7280] tabular-nums">
                 <span>0 {currency}</span>
                 <span>
                   {isEn ? 'Max Available:' : 'الحد الأقصى المتاح:'} {maxShiftableBudget.toLocaleString()} {currency}
@@ -639,50 +650,50 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
           </div>
 
           {/* Live Projected Impact Card */}
-          <div className="lg:col-span-5 rounded-xl border border-emerald-300 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-50/90 to-indigo-50/70 dark:from-emerald-950/30 dark:to-indigo-950/30 p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-black text-emerald-800 dark:text-emerald-300">
+          <div className="lg:col-span-5 rounded-2xl border border-emerald-500/35 bg-emerald-500/5 dark:bg-emerald-950/20 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-black text-emerald-700 dark:text-emerald-300">
               <Sparkles className="w-4 h-4" />
               <span>{isEn ? 'Projected Impact on Same Total Spend' : 'النتيجة المتوقعة على نفس إجمالي الصرف'}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-1">
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-3 border border-emerald-200/70 dark:border-slate-800">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
+              <div className="rounded-xl bg-white dark:bg-[#111827] p-3 border border-[#E5E7EB] dark:border-[#1F2937]">
+                <span className="text-[10px] text-[#6B7280] dark:text-[#9CA3AF] block">
                   {isEn ? 'Projected Revenue Gain' : 'زيادة المبيعات المتوقعة'}
                 </span>
                 <span
                   className={`text-base font-black tabular-nums mt-0.5 block ${
                     simulationResult.netRevenueGain >= 0
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-rose-700 dark:text-rose-400'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
                   }`}
                 >
-                  {simulationResult.netRevenueGain >= 0 ? '+' : ''}
+                  {simulationResult.netRevenueGain >= 0 ? '▲ +' : '▼ '}
                   {simulationResult.netRevenueGain.toLocaleString()} {currency}
                 </span>
               </div>
 
-              <div className="rounded-lg bg-white/80 dark:bg-slate-900/80 p-3 border border-emerald-200/70 dark:border-slate-800">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
+              <div className="rounded-xl bg-white dark:bg-[#111827] p-3 border border-[#E5E7EB] dark:border-[#1F2937]">
+                <span className="text-[10px] text-[#6B7280] dark:text-[#9CA3AF] block">
                   {isEn ? 'New Blended ROAS' : 'العائد العام الجديد (ROAS)'}
                 </span>
-                <span className="text-base font-black text-indigo-700 dark:text-indigo-300 tabular-nums mt-0.5 block">
-                  {simulationResult.projectedRoas}x{' '}
-                  <span className="text-[11px] font-semibold text-slate-500">
+                <span className="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 block">
+                  ▲ {simulationResult.projectedRoas}x{' '}
+                  <span className="text-[11px] font-semibold text-[#6B7280]">
                     ({isEn ? 'vs' : 'بدلاً من'} {overallMetrics.roas}x)
                   </span>
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
               {isEn ? (
                 <>
                   Shifting <strong>{shiftAmount.toLocaleString()} {currency}</strong> from{' '}
                   <strong>{shortLabel[sourcePlatform]}</strong> ({simulationResult.srcRoas}x) to{' '}
                   <strong>{shortLabel[targetPlatform]}</strong> (conservative{' '}
                   {simulationResult.conservativeTgtRoas}x) lifts total sales to{' '}
-                  <strong className="text-emerald-700 dark:text-emerald-400">
+                  <strong className="text-emerald-600 dark:text-emerald-400">
                     {simulationResult.projectedTotalRevenue.toLocaleString()} {currency}
                   </strong>{' '}
                   (~{simulationResult.extraOrdersEstimate} extra orders) with zero extra ad spend!
@@ -693,7 +704,7 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
                   <strong>{shortLabel[sourcePlatform]}</strong> ({simulationResult.srcRoas}x) إلى{' '}
                   <strong>{shortLabel[targetPlatform]}</strong> (بمتوسط تحفظي{' '}
                   {simulationResult.conservativeTgtRoas}x) يرفع مبيعاتك الكلية إلى{' '}
-                  <strong className="text-emerald-700 dark:text-emerald-400">
+                  <strong className="text-emerald-600 dark:text-emerald-400">
                     {simulationResult.projectedTotalRevenue.toLocaleString()} {currency}
                   </strong>{' '}
                   (~{simulationResult.extraOrdersEstimate} طلب إضافي) دون زيادة ريال واحد في ميزانيتك!
@@ -712,24 +723,26 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
           {funnelDiagnostics.map((item) => (
             <div
               key={item.platform}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4 space-y-3"
+              className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
+                  <MiniPlatformTag platform={item.platform} label={fullPlatformName[item.platform]} />
                   <span
-                    className={`px-2 py-0.5 rounded text-xs font-bold border ${
-                      PLATFORM_BADGE_CLASSES[item.platform]
+                    className={`text-xs font-black tabular-nums ${
+                      item.roas >= 3
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : item.roas >= 1.5
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
-                    {fullPlatformName[item.platform]}
-                  </span>
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300 tabular-nums">
                     ROAS: {item.roas}x
                   </span>
                 </div>
 
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border ${
                     item.leakStage === 'healthy'
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                       : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
@@ -740,49 +753,49 @@ export const DecisionActionCenter: React.FC<DecisionActionCenterProps> = ({
               </div>
 
               <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="rounded-lg bg-white dark:bg-slate-900 p-2 border border-slate-200/80 dark:border-slate-800">
-                  <Eye className="w-3.5 h-3.5 text-slate-400 mx-auto mb-1" />
-                  <span className="text-[10px] text-slate-500 block">
+                <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                  <Eye className="w-3.5 h-3.5 text-[#6B7280] mx-auto mb-1" />
+                  <span className="text-[10px] text-[#6B7280] block">
                     {isEn ? 'Impressions' : 'الظهور'}
                   </span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <span className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
                     {item.totalImpressions.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-slate-900 p-2 border border-slate-200/80 dark:border-slate-800">
-                  <MousePointerClick className="w-3.5 h-3.5 text-indigo-500 mx-auto mb-1" />
-                  <span className="text-[10px] text-slate-500 block">
+                <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                  <MousePointerClick className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB] mx-auto mb-1" />
+                  <span className="text-[10px] text-[#6B7280] block">
                     {isEn ? 'Clicks' : 'النقرات'} ({item.ctr}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <span className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
                     {item.totalClicks.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-slate-900 p-2 border border-slate-200/80 dark:border-slate-800">
-                  <ShoppingCart className="w-3.5 h-3.5 text-purple-500 mx-auto mb-1" />
-                  <span className="text-[10px] text-slate-500 block">
+                <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                  <ShoppingCart className="w-3.5 h-3.5 text-amber-500 mx-auto mb-1" />
+                  <span className="text-[10px] text-[#6B7280] block">
                     {isEn ? 'Cart' : 'السلة'} {item.clickToCartRate > 0 ? `(${item.clickToCartRate}%)` : ''}
                   </span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <span className="text-xs font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
                     {item.totalAddToCart.toLocaleString()}
                   </span>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-slate-900 p-2 border border-slate-200/80 dark:border-slate-800">
+                <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
                   <CreditCard className="w-3.5 h-3.5 text-emerald-500 mx-auto mb-1" />
-                  <span className="text-[10px] text-slate-500 block">
+                  <span className="text-[10px] text-[#6B7280] block">
                     {isEn ? 'Orders' : 'الشراء'} {item.cartToPurchaseRate > 0 ? `(${item.cartToPurchaseRate}%)` : ''}
                   </span>
-                  <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
                     {item.totalPurchases.toLocaleString()}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+              <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] p-3 flex items-start gap-2 text-xs text-[#374151] dark:text-[#D1D5DB]">
+                <TrendingUp className="w-4 h-4 text-[#111827] dark:text-[#F9FAFB] shrink-0 mt-0.5" />
                 <p className="leading-relaxed">{item.diagnosisAdvice}</p>
               </div>
             </div>
