@@ -108,8 +108,17 @@ function scoreCampaignRowForClient(
   const subjectText = emailSubject.toLowerCase();
   const accountText = `${accountId} ${rowText}`.toLowerCase();
 
-  for (const id of rules.adAccountIds || []) {
-    if (id && accountText.includes(id.toLowerCase())) score += 5;
+  for (const rawId of rules.adAccountIds || []) {
+    const colonIdx = rawId.indexOf(':');
+    const platformPrefix = colonIdx > 0 ? rawId.slice(0, colonIdx).trim().toLowerCase() : '';
+    const cleanId = (colonIdx > 0 ? rawId.slice(colonIdx + 1) : rawId).trim().toLowerCase();
+
+    if (cleanId && accountText.includes(cleanId)) {
+      score += 5;
+      if (platformPrefix && row.platform && row.platform.toLowerCase() === platformPrefix) {
+        score += 2;
+      }
+    }
   }
   for (const kw of rules.emailSubjectKeywords || []) {
     if (kw && subjectText.includes(kw.toLowerCase())) score += 4;
@@ -718,6 +727,41 @@ app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Re
           }
         }
       }
+      const bucketKey = String(chosenClient.id);
+      const existingBucket = buckets.get(bucketKey);
+      if (existingBucket) {
+        existingBucket.rows.push(row);
+      } else {
+        buckets.set(bucketKey, { client: chosenClient, rows: [row] });
+      }
+    }
+
+    let totalQueued = 0;
+    const routedSummary: Array<{ clientId: string; clientName: string; count: number }> = [];
+
+    for (const { client, rows } of buckets.values()) {
+      await appendClientWebhookEvent(client.id, {
+        source: enrichedSource,
+        campaigns: rows,
+      });
+      totalQueued += rows.length;
+      routedSummary.push({
+        clientId: client.id,
+        clientName: client.name,
+        count: rows.length,
+      });
+    }
+
+    res.json({
+      ok: true,
+      queuedCampaigns: totalQueued,
+      routedClients: routedSummary,
+    });
+  } catch (err: any) {
+    console.error('Webhook ingest error:', err);
+    res.status(400).json({ error: err?.message || 'تعذر معالجة بيانات Webhook.' });
+  }
+});
       const bucket = buckets.get(chosenClient.id) || { client: chosenClient, rows: [] };
       bucket.rows.push(row);
       buckets.set(chosenClient.id, bucket);
