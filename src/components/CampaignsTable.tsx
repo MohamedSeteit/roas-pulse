@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { CampaignData } from '../types/campaign';
+import { CampaignData, AdPlatform } from '../types/campaign';
 import {
   Search,
   ArrowUpDown,
@@ -55,6 +55,29 @@ interface HierarchySectionCardProps {
   onSelectCampaign?: (campaignName: string) => void;
   onSelectAdGroup?: (adGroupName: string) => void;
   onClearFilter?: () => void;
+}
+
+function TableBrandBadge({ platform, label }: { platform: AdPlatform; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap">
+      {platform === 'snapchat' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#FFFC00] border border-black/20 shrink-0" />
+      )}
+      {platform === 'tiktok' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#111827] border border-[#25F4EE] shrink-0" />
+      )}
+      {platform === 'meta' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#0668E1] shrink-0" />
+      )}
+      {platform === 'google' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#4285F4] shrink-0" />
+      )}
+      {platform === 'other' && (
+        <span className="w-2.5 h-2.5 rounded-xs bg-[#6B7280] shrink-0" />
+      )}
+      <span>{label}</span>
+    </span>
+  );
 }
 
 const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
@@ -204,43 +227,45 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
       : '';
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 space-y-4 shadow-sm">
-      {/* Section Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 dark:border-slate-800/80 pb-3.5">
+    <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-4 shadow-xs">
+      {/* Section Header & Uniform Controls */}
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-3.5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <LevelIcon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
+              <LevelIcon className="w-4 h-4" />
+            </span>
             <span>{title}</span>
-            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
+            <span className="h-6 inline-flex items-center text-xs font-black px-2.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] tabular-nums">
               {filteredAndSortedRows.length}
             </span>
           </h3>
 
           {/* Active Parent Filter Badge */}
           {activeFilterLabel && onClearFilter && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+            <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-[11px] font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
               <span>{activeFilterLabel}</span>
               <button
                 type="button"
                 onClick={onClearFilter}
                 title={isEn ? 'Clear filter & show all' : 'إلغاء التصفية وعرض الكل'}
-                className="hover:text-rose-500 cursor-pointer"
+                className="hover:text-rose-400 cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
               </button>
             </span>
           )}
 
-          {/* Metric Display Mode Toggle */}
+          {/* Uniform Metric Display Mode Toggle */}
           {hasFunnelMetrics && (
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800/90 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-0.5 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937]">
               <button
                 type="button"
                 onClick={() => setMetricView('financial')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                   metricView === 'financial'
-                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                    : 'text-[#6B7280] dark:text-[#9CA3AF]'
                 }`}
               >
                 <DollarSign className="w-3 h-3" />
@@ -249,10 +274,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               <button
                 type="button"
                 onClick={() => setMetricView('funnel')}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                   metricView === 'funnel'
-                    ? 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400'
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                    : 'text-[#6B7280] dark:text-[#9CA3AF]'
                 }`}
               >
                 <Funnel className="w-3 h-3" />
@@ -266,13 +291,13 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
             <button
               type="button"
               onClick={() => setHideZeroSpend((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
+              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
                 hideZeroSpend
-                  ? 'bg-slate-100 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#374151] dark:text-[#D1D5DB] border-[#D1D5DB] dark:border-[#374151]'
                   : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
               }`}
             >
-              {hideZeroSpend ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              {hideZeroSpend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               <span>
                 {hideZeroSpend
                   ? isEn
@@ -286,11 +311,11 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
           )}
         </div>
 
-        {/* Search, Tier Filter & Export */}
+        {/* Search, Tier Filter & Export (All Uniform h-9) */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search
-              className={`w-4 h-4 text-slate-400 absolute ${isEn ? 'left-3' : 'right-3'} top-2.5`}
+              className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-2.5`}
             />
             <input
               type="text"
@@ -312,14 +337,14 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className={`bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/70 text-slate-900 dark:text-slate-200 text-xs rounded-xl ${
+              className={`h-9 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs rounded-xl ${
                 isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-              } py-2 w-44 sm:w-52 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder:text-slate-400 dark:placeholder:text-slate-500`}
+              } w-44 sm:w-52 focus:outline-none placeholder:text-[#9CA3AF]`}
             />
           </div>
 
-          <div className="flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700/70 rounded-xl px-2 py-1.5 text-xs">
-            <Filter className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 ${isEn ? 'mr-1.5' : 'ml-1.5'}`} />
+          <div className="h-9 flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-2.5 text-xs">
+            <Filter className={`w-3.5 h-3.5 text-[#6B7280] ${isEn ? 'mr-1.5' : 'ml-1.5'}`} />
             <select
               aria-label={isEn ? 'Filter by performance tier' : 'تصفية حسب تقييم الأداء'}
               value={tierFilter}
@@ -327,22 +352,22 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 setTierFilter(e.target.value as any);
                 setCurrentPage(1);
               }}
-              className="bg-transparent text-slate-900 dark:text-slate-200 font-medium focus:outline-none cursor-pointer"
+              className="bg-transparent text-[#111827] dark:text-[#F9FAFB] font-bold focus:outline-none cursor-pointer"
             >
-              <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+              <option value="all" className="bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F9FAFB]">
                 {isEn ? 'All Tiers' : 'كافة المستويات'}
               </option>
-              <option value="exceptional" className="bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400">
-                {isEn ? 'Exceptional (ROAS > 4.0x)' : 'استثنائي (ROAS > 4.0x)'}
+              <option value="exceptional" className="bg-white dark:bg-[#111827] text-emerald-600 dark:text-emerald-400">
+                {isEn ? '▲ Exceptional (ROAS > 4.0x)' : '▲ استثنائي (ROAS > 4.0x)'}
               </option>
-              <option value="good" className="bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300">
-                {isEn ? 'Strong & Profitable' : 'أداء قوي وناجح'}
+              <option value="good" className="bg-white dark:bg-[#111827] text-emerald-600 dark:text-emerald-400">
+                {isEn ? '▲ Strong & Profitable' : '▲ أداء قوي وناجح'}
               </option>
-              <option value="average" className="bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400">
-                {isEn ? 'Average • Needs Optimization' : 'متوسط يحتاج تحسين'}
+              <option value="average" className="bg-white dark:bg-[#111827] text-amber-600 dark:text-amber-400">
+                {isEn ? '▬ Average • Needs Optimization' : '▬ متوسط يحتاج تحسين'}
               </option>
-              <option value="poor" className="bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400">
-                {isEn ? 'Bleeding / Loss' : 'مهدور / خاسر'}
+              <option value="poor" className="bg-white dark:bg-[#111827] text-rose-600 dark:text-rose-400">
+                {isEn ? '▼ Bleeding / Loss' : '▼ مهدور / خاسر'}
               </option>
             </select>
           </div>
@@ -350,7 +375,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
           <button
             type="button"
             onClick={exportSectionCSV}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer"
+            className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB] dark:bg-[#0B0F17] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV</span>
@@ -359,13 +384,13 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+      <div className="overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
         <table className={`w-full ${isEn ? 'text-left' : 'text-right'} text-xs`}>
-          <thead className="bg-slate-100 dark:bg-slate-900/90 text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
+          <thead className="bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#6B7280] dark:text-[#9CA3AF] font-bold border-b border-[#E5E7EB] dark:border-[#1F2937]">
             <tr>
               <th
                 onClick={() => handleSort('primaryName')}
-                className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white"
+                className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB]"
               >
                 <div className="flex items-center gap-1">
                   <span>
@@ -415,7 +440,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
               <th
                 onClick={() => handleSort('spend')}
-                className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
               >
                 <div className="flex items-center gap-1">
                   <span>{isEn ? 'Spend' : 'المصروف'}</span>
@@ -427,7 +452,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 <>
                   <th
                     onClick={() => handleSort('revenue')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Revenue' : 'المبيعات'}</span>
@@ -436,7 +461,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('roas')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>ROAS</span>
@@ -445,7 +470,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('cpa')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>CPA</span>
@@ -454,7 +479,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('purchases')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Orders' : 'الطلبات'}</span>
@@ -463,7 +488,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('impressions')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Impressions / Clicks' : 'الظهور / النقرات'}</span>
@@ -475,7 +500,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 <>
                   <th
                     onClick={() => handleSort('impressions')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Impressions' : 'الظهور'}</span>
@@ -484,7 +509,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('clicks')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Clicks' : 'النقرات'}</span>
@@ -493,7 +518,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('pageViews')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Page Views' : 'زيارات الصفحة'}</span>
@@ -502,7 +527,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('addToCart')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Add to Cart' : 'إضافة للسلة'}</span>
@@ -511,7 +536,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('checkoutsInitiated')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Checkouts' : 'بدء الدفع'}</span>
@@ -520,7 +545,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('purchases')}
-                    className="py-3 px-3 cursor-pointer hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
+                    className="py-3 px-3 cursor-pointer hover:text-[#111827] dark:hover:text-[#F9FAFB] whitespace-nowrap"
                   >
                     <div className="flex items-center gap-1">
                       <span>{isEn ? 'Purchases' : 'الشراء'}</span>
@@ -536,10 +561,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-slate-800 dark:text-slate-200">
+          <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1F2937] text-[#111827] dark:text-[#F9FAFB]">
             {paginatedRows.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-8 text-center text-slate-500">
+                <td colSpan={11} className="py-8 text-center text-[#6B7280]">
                   {isEn ? 'No matching items at this level.' : 'لا توجد عناصر مطابقة في هذا المستوى.'}
                 </td>
               </tr>
@@ -551,17 +576,20 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 const isSelectedAdGroup =
                   level === 'adGroup' && selectedAdGroupFilter === (r.adSetName || r.primaryName);
 
+                const isBullishRoas = r.roas >= 3.0;
+                const isWatchRoas = r.roas >= 1.5 && r.roas < 3.0;
+
                 return (
                   <tr
                     key={r.key}
                     className={`transition-colors ${
                       isSelectedCampaign || isSelectedAdGroup
-                        ? 'bg-indigo-500/10 dark:bg-indigo-500/15'
-                        : 'hover:bg-slate-100/80 dark:hover:bg-slate-900/60'
+                        ? 'bg-[#F3F4F6] dark:bg-[#1F2937]/70'
+                        : 'hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/70'
                     }`}
                   >
                     {/* 1. Primary Name + Date Range */}
-                    <td className="py-3 px-3 font-semibold text-slate-900 dark:text-slate-100 max-w-[240px]">
+                    <td className="py-3 px-3 font-bold max-w-[240px]">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate" title={r.primaryName}>
                           {r.primaryName}
@@ -575,10 +603,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                                 ? 'Filter ad sets and ads under this campaign'
                                 : 'تصفية المجموعات والإعلانات التابعة لهذه الحملة'
                             }
-                            className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 cursor-pointer ${
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
                               isSelectedCampaign
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                                : 'bg-[#F3F4F6] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB]'
                             }`}
                           >
                             {isSelectedCampaign
@@ -599,10 +627,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                                 ? 'Filter ads under this ad set'
                                 : 'تصفية الإعلانات التابعة لهذه المجموعة'
                             }
-                            className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 cursor-pointer ${
+                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
                               isSelectedAdGroup
-                                ? 'bg-indigo-600 text-white'
-                                : 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                                : 'bg-[#F3F4F6] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB]'
                             }`}
                           >
                             {isSelectedAdGroup
@@ -615,7 +643,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-mono mt-0.5">
+                      <span className="text-[10px] text-[#6B7280] dark:text-[#9CA3AF] block font-mono mt-0.5">
                         {r.startDate && r.endDate && r.startDate !== r.endDate
                           ? `${r.startDate} ↔ ${r.endDate}`
                           : r.startDate}
@@ -625,13 +653,13 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                     {/* 2. Dedicated ID or Campaign Type */}
                     <td className="py-3 px-3 whitespace-nowrap">
                       {level === 'campaign' ? (
-                        <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
+                        <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB]">
                           {r.campaignType || (isEn ? 'Standard' : 'قياسي')}
                         </span>
                       ) : (
                         <span
                           dir="ltr"
-                          className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 select-all"
+                          className="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] select-all"
                         >
                           {r.entityId || '—'}
                         </span>
@@ -640,7 +668,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
                     {/* 3. Parent Context for Ad Group / Ad */}
                     {level !== 'campaign' && (
-                      <td className="py-3 px-3 text-slate-600 dark:text-slate-400 max-w-[200px]">
+                      <td className="py-3 px-3 text-[#6B7280] dark:text-[#9CA3AF] max-w-[200px]">
                         {level === 'adGroup' ? (
                           <div className="truncate" title={r.campaignName}>
                             {r.campaignName}
@@ -648,13 +676,13 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         ) : (
                           <div>
                             <div
-                              className="truncate text-slate-700 dark:text-slate-300"
+                              className="truncate text-[#374151] dark:text-[#D1D5DB]"
                               title={r.adSetName || r.campaignName}
                             >
                               {r.adSetName || r.campaignName}
                             </div>
                             {r.adSetName && (
-                              <span className="text-[10px] text-slate-500 truncate block" title={r.campaignName}>
+                              <span className="text-[10px] text-[#6B7280] truncate block" title={r.campaignName}>
                                 {r.campaignName}
                               </span>
                             )}
@@ -663,11 +691,12 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                       </td>
                     )}
 
-                    {/* 4. Platform */}
+                    {/* 4. Platform with Authentic Brand Dot */}
                     <td className="py-3 px-3 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/60">
-                        {platformNames[r.platform] || r.platform}
-                      </span>
+                      <TableBrandBadge
+                        platform={r.platform}
+                        label={platformNames[r.platform] || r.platform}
+                      />
                     </td>
 
                     {/* 5. Spend */}
@@ -677,22 +706,20 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
                     {metricView === 'financial' ? (
                       <>
-                        <td className="py-3 px-3 font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
+                        <td className="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap tabular-nums">
                           {r.revenue.toLocaleString()} {currency}
                         </td>
                         <td className="py-3 px-3 font-black whitespace-nowrap tabular-nums">
                           <span
                             className={`text-sm ${
-                              r.roas >= 4.0
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : r.roas >= 2.5
-                                ? 'text-indigo-700 dark:text-indigo-300'
-                                : r.roas >= 1.5
-                                ? 'text-amber-700 dark:text-amber-400'
-                                : 'text-rose-700 dark:text-rose-400'
+                              isBullishRoas
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : isWatchRoas
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
-                            {r.roas}x
+                            {isBullishRoas ? '▲' : isWatchRoas ? '▬' : '▼'} {r.roas}x
                           </span>
                         </td>
                         <td className="py-3 px-3 font-bold whitespace-nowrap tabular-nums">
@@ -701,49 +728,49 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         <td className="py-3 px-3 font-bold whitespace-nowrap tabular-nums">
                           {r.purchases}
                         </td>
-                        <td className="py-3 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap tabular-nums">
+                        <td className="py-3 px-3 text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap tabular-nums">
                           <div>
                             {r.impressions.toLocaleString()} {isEn ? 'impr.' : 'ظهور'}
                           </div>
-                          <span className="text-[10px] text-slate-500">
+                          <span className="text-[10px] text-[#6B7280]">
                             {r.clicks.toLocaleString()} {isEn ? 'clicks' : 'نقرة'} ({r.ctr}%)
                           </span>
                         </td>
                       </>
                     ) : (
                       <>
-                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-slate-600 dark:text-slate-400">
+                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
                           {r.impressions.toLocaleString()}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums">
-                          <div className="font-semibold">{r.clicks.toLocaleString()}</div>
-                          <span className="text-[10px] text-slate-500">CTR {r.ctr}%</span>
+                          <div className="font-bold">{r.clicks.toLocaleString()}</div>
+                          <span className="text-[10px] text-[#6B7280]">CTR {r.ctr}%</span>
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-cyan-700 dark:text-cyan-300">
+                        <td className="py-3 px-3 whitespace-nowrap tabular-nums font-semibold">
                           {r.pageViews.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-purple-700 dark:text-purple-300">
-                          <div className="font-semibold">{r.addToCart.toLocaleString()}</div>
+                        <td className="py-3 px-3 whitespace-nowrap tabular-nums">
+                          <div className="font-bold">{r.addToCart.toLocaleString()}</div>
                           {r.costPerAddToCart > 0 && (
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[10px] text-[#6B7280]">
                               {r.costPerAddToCart} {currency}
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-amber-700 dark:text-amber-300">
-                          <div className="font-semibold">{r.checkoutsInitiated.toLocaleString()}</div>
+                        <td className="py-3 px-3 whitespace-nowrap tabular-nums text-amber-600 dark:text-amber-400">
+                          <div className="font-bold">{r.checkoutsInitiated.toLocaleString()}</div>
                           {r.costPerCheckout > 0 && (
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[10px] text-[#6B7280]">
                               {r.costPerCheckout} {currency}
                             </span>
                           )}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums">
-                          <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                          <div className="font-black text-emerald-600 dark:text-emerald-400">
                             {r.purchases} {isEn ? 'orders' : 'طلب'} ({r.roas}x)
                           </div>
                           {r.checkoutToPurchaseRate > 0 && (
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[10px] text-[#6B7280]">
                               {isEn ? 'Checkout Conv:' : 'إتمام الدفع:'} {r.checkoutToPurchaseRate}%
                             </span>
                           )}
@@ -753,7 +780,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
                     <td className="py-3 px-3 text-center whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold border ${tierInfo.badgeColor}`}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${tierInfo.badgeColor}`}
                       >
                         {isEn ? tierInfo.labelEn || tierInfo.labelAr : tierInfo.labelAr}
                       </span>
@@ -766,10 +793,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
         </table>
       </div>
 
-      {/* Pagination */}
+      {/* Uniform Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 pt-2">
-          <span>
+        <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF] pt-1">
+          <span className="font-semibold">
             {isEn ? `Page ${currentPage} of ${totalPages}` : `الصفحة ${currentPage} من ${totalPages}`}
           </span>
           <div className="flex items-center gap-1.5">
@@ -777,10 +804,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className={`px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-800 cursor-pointer ${
+              className={`h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] cursor-pointer ${
                 currentPage === 1
                   ? 'opacity-40 cursor-not-allowed'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
+                  : 'hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB]'
               }`}
             >
               {isEn ? 'Previous' : 'السابق'}
@@ -789,10 +816,10 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className={`px-3 py-1 rounded-lg border border-slate-300 dark:border-slate-800 cursor-pointer ${
+              className={`h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] cursor-pointer ${
                 currentPage === totalPages
                   ? 'opacity-40 cursor-not-allowed'
-                  : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
+                  : 'hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB]'
               }`}
             >
               {isEn ? 'Next' : 'التالي'}
