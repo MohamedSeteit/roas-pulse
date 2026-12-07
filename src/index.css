@@ -7,11 +7,24 @@
 }
 
 @layer base {
+  html,
+  body {
+    height: auto !important;
+    min-height: 100%;
+    overflow-y: auto !important;
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+}
+
+/* منع أي طبقة مخفية بـ opacity-0 من حجب النقرات أو التمرير */
+.opacity-0 {
+  pointer-events: none;
 }
 
 /* Executive Pro Gradients & Glass Surfaces */
@@ -116,16 +129,4 @@
     break-before: page !important;
     page-break-before: always !important;
   }
-}
-
-html,
-body,
-#root {
-  max-width: 100%;
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
-}
-
-.recharts-responsive-container {
-  min-width: 0 !important;
 }
