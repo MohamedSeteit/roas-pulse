@@ -1033,6 +1033,39 @@ function AppContent() {
           brandName={reportSettings.brandName}
           user={user}
           trial={trial}
+          {/* Mobile Bottom Quick Navigation Dock (Visible only on mobile < 640px) */}
+<nav
+  aria-label={isEn ? 'Mobile Quick Actions' : 'الوصول السريع للموبايل'}
+  className="sm:hidden sticky bottom-0 z-40 bg-white/90 dark:bg-slate-950/90 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-around gap-1 shadow-2xl"
+>
+  <button
+    type="button"
+    onClick={() => setIsUploadModalOpen(true)}
+    className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 px-2.5 py-1 rounded-xl"
+  >
+    <Upload className="w-4 h-4" />
+    <span>{isEn ? 'Upload' : 'رفع CSV'}</span>
+  </button>
+
+  <button
+    type="button"
+    onClick={() => setIsIntegrationsOpen(true)}
+    className="flex flex-col items-center gap-0.5 text-[10px] font-bold text-cyan-600 dark:text-cyan-400 px-2.5 py-1 rounded-xl"
+  >
+    <Link2 className="w-4 h-4" />
+    <span>{isEn ? 'Gmail / Sync' : 'Gmail والربط'}</span>
+  </button>
+
+  <button
+    type="button"
+    onClick={handleRunAiAnalysis}
+    disabled={isAiLoading || filteredCampaigns.length === 0}
+    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[11px] font-black text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-600 shadow-md disabled:opacity-50"
+  >
+    <Sparkles className="w-3.5 h-3.5" />
+    <span>{isEn ? 'AI Analyze' : 'تحليل AI'}</span>
+  </button>
+</nav>
         />
 
         {/* Status Toast */}
