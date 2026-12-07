@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   X,
   Upload,
@@ -10,6 +10,9 @@ import {
   Wand2,
   Layers,
   Loader2,
+  ShieldAlert,
+  Fingerprint,
+  Users,
 } from 'lucide-react';
 import {
   parseCampaignCSV,
@@ -19,16 +22,62 @@ import {
   PLATFORM_NAMES_EN,
 } from '../utils/adMetrics';
 import type { AdPlatform, CampaignData, ReportParseMeta } from '../types/campaign';
+import type { ClientWithRouting } from '../utils/clientRouter';
 import { useLanguage } from '../context/LanguageContext';
 
 interface CsvUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onImportData: (data: CampaignData[], mode: 'replace' | 'merge') => void;
+  onImportData: (
+    data: CampaignData[],
+    mode: 'replace' | 'merge',
+    targetClientId?: string
+  ) => void;
   onLoadDemo: () => void;
   existingCount: number;
   authToken?: string | null;
   onAuthRequired?: (tab: 'register' | 'billing', msg: string) => void;
+  clients?: ClientWithRouting[];
+  activeClient?: ClientWithRouting | null;
+}
+
+function scoreRowsAgainstClient(
+  rows: CampaignData[],
+  fileNames: string[],
+  client: ClientWithRouting
+): number {
+  const rules = client.routingRules;
+  if (!rules) return 0;
+
+  const keywords = [
+    ...(rules.campaignKeywords || []),
+    ...(rules.emailSubjectKeywords || []),
+    ...(rules.adAccountIds || []),
+  ]
+    .map((k) => k.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (keywords.length === 0) return 0;
+
+  const haystack = [
+    ...fileNames,
+    ...rows.slice(0, 60).flatMap((r) => [
+      r.campaignName || '',
+      r.adSetName || '',
+      r.adName || '',
+      r.sourceFileName || '',
+    ]),
+  ]
+    .join(' | ')
+    .toLowerCase();
+
+  let score = 0;
+  for (const kw of keywords) {
+    if (haystack.includes(kw)) {
+      score += 1;
+    }
+  }
+  return score;
 }
 
 export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
@@ -39,6 +88,8 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
   existingCount,
   authToken,
   onAuthRequired,
+  clients = [],
+  activeClient = null,
 }) => {
   const { isEn } = useLanguage();
   const [dragActive, setDragActive] = useState(false);
@@ -47,6 +98,8 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
   const [rawPayloads, setRawPayloads] = useState<{ name: string; text: string }[]>([]);
   const [platformHint, setPlatformHint] = useState<AdPlatform | 'auto'>('auto');
   const [importMode, setImportMode] = useState<'replace' | 'merge'>('replace');
+  const [targetClientChoice, setTargetClientChoice] = useState<string>('active');
+  const [overrideMismatchConfirmed, setOverrideMismatchConfirmed] = useState(false);
 
   const [parsedPreview, setParsedPreview] = useState<CampaignData[]>([]);
   const [parseErrors, setParseErrors] = useState<string[]>([]);
@@ -55,6 +108,37 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
   const [isAiExtracting, setIsAiExtracting] = useState(false);
   const [aiStatusMessage, setAiStatusMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const effectiveTargetClient = useMemo(() => {
+    if (targetClientChoice === 'auto') return null;
+    if (targetClientChoice === 'active') return activeClient;
+    return clients.find((c) => c.id === targetClientChoice) || activeClient;
+  }, [targetClientChoice, activeClient, clients]);
+
+  // Safety lock: detect if uploaded report matches a DIFFERENT client's fingerprint
+  const mismatchClient = useMemo(() => {
+    if (
+      parsedPreview.length === 0 ||
+      targetClientChoice === 'auto' ||
+      !effectiveTargetClient ||
+      clients.length < 2
+    ) {
+      return null;
+    }
+
+    const selectedScore = scoreRowsAgainstClient(parsedPreview, fileNames, effectiveTargetClient);
+    if (selectedScore > 0) return null;
+
+    let bestOther: { client: ClientWithRouting; score: number } | null = null;
+    for (const c of clients) {
+      if (c.id === effectiveTargetClient.id) continue;
+      const sc = scoreRowsAgainstClient(parsedPreview, fileNames, c);
+      if (sc > 0 && (!bestOther || sc > bestOther.score)) {
+        bestOther = { client: c, score: sc };
+      }
+    }
+    return bestOther?.client || null;
+  }, [parsedPreview, fileNames, targetClientChoice, effectiveTargetClient, clients]);
 
   if (!isOpen) return null;
 
@@ -84,6 +168,7 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
     setParsedPreview(allRows);
     setParseMeta(lastMeta);
     setAiStatusMessage(null);
+    setOverrideMismatchConfirmed(false);
   };
 
   const handleFiles = async (fileList: FileList) => {
@@ -154,6 +239,7 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
     setIsAiExtracting(true);
     setAiStatusMessage(null);
     setParseErrors([]);
+    setOverrideMismatchConfirmed(false);
 
     try {
       const extractedAll: CampaignData[] = [];
@@ -247,10 +333,18 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
   };
 
   const handleConfirmImport = () => {
-    if (parsedPreview.length > 0) {
-      onImportData(parsedPreview, importMode);
-      onClose();
-    }
+    if (parsedPreview.length === 0) return;
+    if (mismatchClient && !overrideMismatchConfirmed) return;
+
+    const resolvedTarget =
+      targetClientChoice === 'auto'
+        ? 'auto'
+        : targetClientChoice === 'active'
+        ? activeClient?.id
+        : targetClientChoice;
+
+    onImportData(parsedPreview, importMode, resolvedTarget);
+    onClose();
   };
 
   const handleDownloadSample = (lang: 'ar' | 'en' = isEn ? 'en' : 'ar') => {
@@ -285,6 +379,7 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
     setParsedPreview(parsed.data);
     setParseMeta(parsed.meta);
     setParseErrors([]);
+    setOverrideMismatchConfirmed(false);
     setAiStatusMessage(
       isEn
         ? 'Loaded full hierarchical daily sample (Campaigns + Ad Sets + Ads + Full Conversion Funnel).'
@@ -293,6 +388,7 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
   };
 
   const hasRawInput = (pasteMode && pastedText.trim().length > 0) || (!pasteMode && rawPayloads.length > 0);
+  const isImportBlocked = parsedPreview.length === 0 || (Boolean(mismatchClient) && !overrideMismatchConfirmed);
 
   return (
     <div
@@ -332,6 +428,59 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Target Client & Auto-Routing Bar */}
+        {(activeClient || clients.length > 0) && (
+          <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/30 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-200">
+              <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>
+                {isEn ? 'Target Client Destination:' : 'العميل المستهدف لاستقبال البيانات:'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label={isEn ? 'Target Client' : 'العميل المستهدف'}
+                value={targetClientChoice}
+                onChange={(e) => {
+                  setTargetClientChoice(e.target.value);
+                  setOverrideMismatchConfirmed(false);
+                }}
+                className="bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-500/40 text-slate-900 dark:text-white font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+              >
+                {activeClient && (
+                  <option value="active">
+                    {isEn
+                      ? `Active Client: ${activeClient.name}`
+                      : `العميل النشط: ${activeClient.name}`}
+                  </option>
+                )}
+                {clients.length > 1 && (
+                  <option value="auto">
+                    {isEn
+                      ? '✨ Smart Auto-Route by Client Fingerprint'
+                      : '✨ توزيع تلقائي ذكي حسب بصمة كل عميل'}
+                  </option>
+                )}
+                {clients
+                  .filter((c) => c.id !== activeClient?.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+
+              {targetClientChoice === 'auto' && (
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
+                  <Fingerprint className="w-3 h-3" />
+                  {isEn ? 'Multi-client split enabled' : 'فصل العملاء تلقائياً مفعّل'}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Platform Hint & Import Mode Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs">
@@ -511,6 +660,56 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
           </div>
         )}
 
+        {/* Safety Lock Alert when report fingerprint matches a DIFFERENT client */}
+        {mismatchClient && effectiveTargetClient && (
+          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-500/60 space-y-2.5 text-xs">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-amber-950 dark:text-amber-200">
+                  {isEn
+                    ? `Client Safety Lock: This report matches "${mismatchClient.name}", not "${effectiveTargetClient.name}"!`
+                    : `قفل الأمان: هذا التقرير يطابق بصمة العميل "${mismatchClient.name}" وليس "${effectiveTargetClient.name}"!`}
+                </p>
+                <p className="text-amber-800 dark:text-amber-300/90 leading-relaxed">
+                  {isEn
+                    ? 'Importing into the wrong client will mix campaign metrics. Switch destination to the matching client or confirm override below.'
+                    : 'استيراد التقرير داخل عميل مختلف سيخلط بيانات الحملات. يمكنك تحويل الاستيراد مباشرة للعميل المطابق أو تأكيد المتابعة يدوياً.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetClientChoice(mismatchClient.id);
+                  setOverrideMismatchConfirmed(false);
+                }}
+                className="px-3 py-1.5 rounded-lg font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-sm cursor-pointer"
+              >
+                {isEn
+                  ? `Switch Import to "${mismatchClient.name}"`
+                  : `تحويل الاستيراد إلى "${mismatchClient.name}"`}
+              </button>
+
+              <label className="inline-flex items-center gap-1.5 text-amber-900 dark:text-amber-200 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overrideMismatchConfirmed}
+                  onChange={(e) => setOverrideMismatchConfirmed(e.target.checked)}
+                  className="rounded accent-amber-600"
+                />
+                <span>
+                  {isEn
+                    ? `Import into "${effectiveTargetClient.name}" anyway`
+                    : `أؤكد الاستيراد داخل "${effectiveTargetClient.name}"`}
+                </span>
+              </label>
+            </div>
+          </div>
+        )}
+
         {aiStatusMessage && (
           <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/30 flex items-center gap-2 text-xs text-indigo-800 dark:text-indigo-200">
             <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -681,9 +880,9 @@ export const CsvUploadModal: React.FC<CsvUploadModalProps> = ({
             <button
               type="button"
               onClick={handleConfirmImport}
-              disabled={parsedPreview.length === 0}
+              disabled={isImportBlocked}
               className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all cursor-pointer ${
-                parsedPreview.length > 0
+                !isImportBlocked
                   ? 'bg-gradient-to-r from-indigo-500 to-purple-600 hover:opacity-95 shadow-md shadow-indigo-500/25'
                   : 'bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
               }`}
