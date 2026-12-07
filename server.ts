@@ -68,6 +68,58 @@ function getCliArg(flag: string): string | undefined {
 
 type AuthenticatedRequest = Request & { authUserId?: string };
 
+interface SanitizedRoutingRules {
+  campaignKeywords?: string[];
+  emailSubjectKeywords?: string[];
+  adAccountIds?: string[];
+}
+
+function sanitizeRoutingRules(raw: any): SanitizedRoutingRules | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const cleanList = (arr: any): string[] =>
+    Array.isArray(arr)
+      ? Array.from(
+          new Set(
+            arr
+              .map((v) => String(v || '').trim())
+              .filter(Boolean)
+          )
+        )
+      : [];
+
+  return {
+    campaignKeywords: cleanList(raw.campaignKeywords),
+    emailSubjectKeywords: cleanList(raw.emailSubjectKeywords),
+    adAccountIds: cleanList(raw.adAccountIds),
+  };
+}
+
+function scoreCampaignRowForClient(
+  row: CampaignData,
+  client: any,
+  emailSubject: string,
+  accountId: string
+): number {
+  const rules: SanitizedRoutingRules | undefined = client?.routingRules;
+  if (!rules) return 0;
+
+  let score = 0;
+  const rowText = `${row.campaignName || ''} ${row.adSetName || ''} ${row.adName || ''} ${row.sourceFileName || ''}`.toLowerCase();
+  const subjectText = emailSubject.toLowerCase();
+  const accountText = `${accountId} ${rowText}`.toLowerCase();
+
+  for (const id of rules.adAccountIds || []) {
+    if (id && accountText.includes(id.toLowerCase())) score += 5;
+  }
+  for (const kw of rules.emailSubjectKeywords || []) {
+    if (kw && subjectText.includes(kw.toLowerCase())) score += 4;
+  }
+  for (const kw of rules.campaignKeywords || []) {
+    if (kw && rowText.includes(kw.toLowerCase())) score += 3;
+  }
+  return score;
+}
+
 const app = express();
 app.set('trust proxy', 1);
 const isProd = process.env.NODE_ENV === 'production';
@@ -480,7 +532,12 @@ app.get('/api/clients', requireAuth, async (req: Request, res: Response) => {
 app.post('/api/clients', requireAuthAndActivePlan, async (req: Request, res: Response) => {
   const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const client = await createUserClient(uid, req.body || {});
+    const body = req.body || {};
+    const sanitizedRules = sanitizeRoutingRules(body.routingRules);
+    const client = await createUserClient(uid, {
+      ...body,
+      ...(sanitizedRules ? { routingRules: sanitizedRules } : {}),
+    });
     res.json({ client });
   } catch (err: any) {
     res.status(400).json({ error: err?.message || 'تعذر إضافة العميل.' });
@@ -490,7 +547,12 @@ app.post('/api/clients', requireAuthAndActivePlan, async (req: Request, res: Res
 app.put('/api/clients/:clientId', requireAuthAndActivePlan, async (req: Request, res: Response) => {
   const uid = (req as AuthenticatedRequest).authUserId!;
   try {
-    const client = await updateUserClient(uid, String(req.params.clientId), req.body || {});
+    const body = req.body || {};
+    const sanitizedRules = sanitizeRoutingRules(body.routingRules);
+    const client = await updateUserClient(uid, String(req.params.clientId), {
+      ...body,
+      ...(sanitizedRules ? { routingRules: sanitizedRules } : {}),
+    });
     res.json({ client });
   } catch (err: any) {
     res.status(404).json({ error: err?.message || 'تعذر تحديث بيانات العميل.' });
@@ -592,16 +654,26 @@ app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Re
       return;
     }
 
+    const headerSource = String(req.headers['x-source-name'] || '').trim();
+    const headerSubject = String(req.headers['x-email-subject'] || '').trim();
+    const headerAccountId = String(req.headers['x-account-id'] || '').trim();
+
     let campaigns: CampaignData[] = [];
-    let source = 'Webhook API';
+    let source = headerSource || 'Webhook API';
+    let emailSubject = headerSubject;
+    let accountId = headerAccountId;
 
     if (typeof req.body === 'string') {
-      const parsed = parseCampaignCSV(req.body, { fileName: 'Webhook_Push.csv' });
+      const fileLabel = headerSource || 'Webhook_Push.csv';
+      const parsed = parseCampaignCSV(req.body, { fileName: fileLabel });
       campaigns = parsed.data;
     } else if (req.body && typeof req.body === 'object') {
-      source = String(req.body.source || 'Zapier / Make / API');
+      source = String(req.body.source || headerSource || 'Zapier / Make / API');
+      emailSubject = String(req.body.emailSubject || headerSubject || '');
+      accountId = String(req.body.accountId || headerAccountId || '');
+
       if (typeof req.body.csv === 'string') {
-        const parsed = parseCampaignCSV(req.body.csv, { fileName: 'Webhook_CSV.csv' });
+        const parsed = parseCampaignCSV(req.body.csv, { fileName: source || 'Webhook_CSV.csv' });
         campaigns = parsed.data;
       } else if (Array.isArray(req.body.campaigns)) {
         campaigns = normalizeWebhookCampaigns(req.body.campaigns, source);
@@ -617,12 +689,57 @@ app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Re
       return;
     }
 
-    const event = await pushWebhookEvent(match.client.id, source, campaigns);
+    const enrichedSource = emailSubject ? `${source} [${emailSubject}]` : source;
+
+    // Auto-route incoming Gmail/Webhook rows across the user's clients using their fingerprints
+    const ownerUserId = (match as any).user?.id || (match.client as any).userId;
+    let allClients: any[] = [match.client];
+    if (ownerUserId) {
+      try {
+        const fetchedClients = await listUserClients(ownerUserId);
+        if (Array.isArray(fetchedClients) && fetchedClients.length > 0) {
+          allClients = fetchedClients;
+        }
+      } catch {
+        allClients = [match.client];
+      }
+    }
+
+    const buckets = new Map<string, { client: any; rows: CampaignData[] }>();
+    for (const row of campaigns) {
+      let chosenClient = match.client;
+      if (allClients.length > 1) {
+        let bestScore = 0;
+        for (const candidate of allClients) {
+          const sc = scoreCampaignRowForClient(row, candidate, emailSubject, accountId);
+          if (sc > bestScore) {
+            bestScore = sc;
+            chosenClient = candidate;
+          }
+        }
+      }
+      const bucket = buckets.get(chosenClient.id) || { client: chosenClient, rows: [] };
+      bucket.rows.push(row);
+      buckets.set(chosenClient.id, bucket);
+    }
+
+    const routedSummary: { clientId: string; clientName: string; count: number; eventId: string }[] = [];
+    for (const { client, rows } of buckets.values()) {
+      const evt = await pushWebhookEvent(client.id, enrichedSource, rows);
+      routedSummary.push({
+        clientId: client.id,
+        clientName: client.name,
+        count: rows.length,
+        eventId: evt.id,
+      });
+    }
+
     res.json({
       ok: true,
-      eventId: event.id,
+      eventId: routedSummary[0]?.eventId,
       receivedCount: campaigns.length,
-      clientName: match.client.name,
+      clientName: routedSummary.map((r) => r.clientName).join(', '),
+      routedClients: routedSummary,
     });
   } catch (err: any) {
     console.error('Webhook ingest error:', err);
