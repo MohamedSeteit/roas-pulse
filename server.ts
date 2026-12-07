@@ -759,29 +759,6 @@ app.post('/api/integrations/webhook/:webhookToken', async (req: Request, res: Re
     res.status(400).json({ error: err?.message || 'تعذر معالجة بيانات Webhook.' });
   }
 });
-      const bucket = buckets.get(chosenClient.id) || { client: chosenClient, rows: [] };
-      bucket.rows.push(row);
-      buckets.set(chosenClient.id, bucket);
-    }
-
-    const routedSummary: { clientId: string; clientName: string; count: number; eventId: string }[] = [];
-    for (const { client, rows } of buckets.values()) {
-      const evt = await pushWebhookEvent(client.id, enrichedSource, rows);
-      routedSummary.push({
-        clientId: client.id,
-        clientName: client.name,
-        count: rows.length,
-        eventId: evt.id,
-      });
-    }
-
-    res.json({
-      ok: true,
-      eventId: routedSummary[0]?.eventId,
-      receivedCount: campaigns.length,
-      clientName: routedSummary.map((r) => r.clientName).join(', '),
-      routedClients: routedSummary,
-    });
   } catch (err: any) {
     console.error('Webhook ingest error:', err);
     res.status(500).json({ error: 'تعذر معالجة بيانات Webhook.' });
