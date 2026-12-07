@@ -13,6 +13,10 @@ import {
   CheckCircle2,
   Layers,
   Languages,
+  Mail,
+  Clock,
+  CalendarClock,
+  Sparkles,
 } from 'lucide-react';
 import type {
   AdPlatform,
@@ -24,8 +28,10 @@ import {
   PLATFORM_NAMES_AR,
   PLATFORM_NAMES_EN,
   generatePlatformExactTemplateCSV,
+  parseCampaignCSV,
 } from '../utils/adMetrics';
 import { useLanguage } from '../context/LanguageContext';
+import { Icon3D } from './Icons3D';
 
 interface IntegrationsModalProps {
   isOpen: boolean;
@@ -38,6 +44,8 @@ interface IntegrationsModalProps {
   onOpenAuth: () => void;
 }
 
+type ScheduleOption = 'daily_08' | 'daily_14' | 'daily_21' | 'every_6h' | 'weekly_sun';
+
 export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   isOpen,
   onClose,
@@ -49,7 +57,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   onOpenAuth,
 }) => {
   const { isEn } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'sheets' | 'webhook' | 'connectors'>('sheets');
+  const [activeTab, setActiveTab] = useState<'gmail' | 'sheets' | 'webhook' | 'connectors'>('gmail');
   const [templateLang, setTemplateLang] = useState<'ar' | 'en'>(isEn ? 'en' : 'ar');
   const [sheetUrl, setSheetUrl] = useState('');
   const [platformHint, setPlatformHint] = useState<AdPlatform | 'auto'>('auto');
@@ -59,6 +67,17 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   const [fetchedCampaigns, setFetchedCampaigns] = useState<CampaignData[]>([]);
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
 
+  // Gmail & Daily Schedule state
+  const [brandGmail, setBrandGmail] = useState('');
+  const [gmailSubjectFilter, setGmailSubjectFilter] = useState('Snapchat OR TikTok OR Meta OR Google Ads');
+  const [scheduleOption, setScheduleOption] = useState<ScheduleOption>('daily_08');
+  const [scheduleEnabled, setScheduleEnabled] = useState(true);
+  const [copiedScript, setCopiedScript] = useState(false);
+  const [scheduleSavedMsg, setScheduleSavedMsg] = useState<string | null>(null);
+  const [rawEmailPaste, setRawEmailPaste] = useState('');
+  const [emailExtractError, setEmailExtractError] = useState<string | null>(null);
+
+  // Webhook state
   const [webhookEvents, setWebhookEvents] = useState<WebhookEventItem[]>([]);
   const [isWebhookLoading, setIsWebhookLoading] = useState(false);
   const [copiedWebhook, setCopiedWebhook] = useState(false);
@@ -102,6 +121,107 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
   }, [isOpen, activeTab, isAuthenticated, activeClient?.id]);
 
   if (!isOpen) return null;
+
+  const webhookEndpoint = activeClient
+    ? `${window.location.origin}/api/integrations/webhook/${activeClient.webhookToken}`
+    : `${window.location.origin}/api/integrations/webhook/<YOUR_CLIENT_TOKEN>`;
+
+  const scheduleHourMap: Record<ScheduleOption, number> = {
+    daily_08: 8,
+    daily_14: 14,
+    daily_21: 21,
+    every_6h: 6,
+    weekly_sun: 9,
+  };
+
+  const generatedAppsScript = `/**
+ * ROAS Pulse Official Gmail Brand Report Extractor
+ * Auto-syncs scheduled CSV reports from Gmail (${brandGmail || 'your-brand@gmail.com'})
+ * Schedule: ${scheduleOption}
+ */
+function syncBrandReportsToRoasPulse() {
+  var WEBHOOK_URL = "${webhookEndpoint}";
+  var SEARCH_QUERY = 'has:attachment (${gmailSubjectFilter.replace(/'/g, '')}) newer_than:2d -label:ROAS_Pulse_Synced';
+  var label = GmailApp.getUserLabelByName("ROAS_Pulse_Synced") || GmailApp.createLabel("ROAS_Pulse_Synced");
+  var threads = GmailApp.search(SEARCH_QUERY, 0, 15);
+
+  for (var i = 0; i < threads.length; i++) {
+    var messages = threads[i].getMessages();
+    for (var j = 0; j < messages.length; j++) {
+      var attachments = messages[j].getAttachments();
+      for (var k = 0; k < attachments.length; k++) {
+        var file = attachments[k];
+        var name = file.getName().toLowerCase();
+        if (name.endsWith(".csv") || name.endsWith(".tsv") || name.endsWith(".txt")) {
+          var csvText = file.getDataAsString("UTF-8");
+          UrlFetchApp.fetch(WEBHOOK_URL, {
+            method: "post",
+            contentType: "text/csv; charset=utf-8",
+            headers: { "x-source-name": "Gmail: " + file.getName() },
+            payload: csvText,
+            muteHttpExceptions: true
+          });
+        }
+      }
+    }
+    threads[i].addLabel(label);
+  }
+}
+
+function installDailyScheduleTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) ScriptApp.deleteTrigger(triggers[i]);
+  ScriptApp.newTrigger("syncBrandReportsToRoasPulse")
+    .timeBased()
+    ${
+      scheduleOption === 'every_6h'
+        ? '.everyHours(6)'
+        : scheduleOption === 'weekly_sun'
+        ? '.onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(9)'
+        : `.everyDays(1).atHour(${scheduleHourMap[scheduleOption]})`
+    }
+    .create();
+}`;
+
+  const handleCopyAppsScript = () => {
+    navigator.clipboard.writeText(generatedAppsScript);
+    setCopiedScript(true);
+    setTimeout(() => setCopiedScript(false), 2500);
+  };
+
+  const handleSaveGmailSchedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isAuthenticated && brandGmail.trim()) {
+      await onSaveIntegrationUrl(
+        `gmail://${brandGmail.trim()}?schedule=${scheduleOption}&enabled=${scheduleEnabled}`,
+        0
+      );
+    }
+    setScheduleSavedMsg(
+      isEn
+        ? 'Brand Gmail report schedule saved! Copy the script below into Google Apps Script to activate daily auto-sync.'
+        : 'تم حفظ إعدادات إيميل تقارير البراند والجدول اليومي! انسخ الكود أدناه في Google Apps Script لتفعيل السحب التلقائي.'
+    );
+  };
+
+  const handleExtractFromRawEmail = () => {
+    setEmailExtractError(null);
+    if (!rawEmailPaste.trim()) return;
+    const parsed = parseCampaignCSV(rawEmailPaste, {
+      platformHint,
+      fileName: `Gmail_${brandGmail || 'BrandReport'}.csv`,
+    });
+    if (parsed.data.length === 0) {
+      setEmailExtractError(
+        isEn
+          ? 'Could not detect campaign rows in the pasted email content. Paste the CSV table or attachment text.'
+          : 'لم يتم العثور على صفوف حملات في النص الملصق. الصق جدول CSV أو محتوى مرفق التقرير.'
+      );
+      return;
+    }
+    onImportCampaigns(parsed.data, importMode);
+    onClose();
+  };
 
   const handleFetchSheet = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,10 +267,6 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
     onClose();
   };
 
-  const webhookEndpoint = activeClient
-    ? `${window.location.origin}/api/integrations/webhook/${activeClient.webhookToken}`
-    : `${window.location.origin}/api/integrations/webhook/<YOUR_CLIENT_TOKEN>`;
-
   const handleCopyWebhook = () => {
     navigator.clipboard.writeText(webhookEndpoint);
     setCopiedWebhook(true);
@@ -170,8 +286,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
         await loadWebhookQueue();
         setWebhookMessage(
           isEn
-            ? 'Sample payload received from Make/Zapier successfully — ready to import now.'
-            : 'تم استقبال حزمة بيانات تجريبية من Make/Zapier بنجاح — يمكنك استيرادها الآن.'
+            ? 'Sample payload received successfully — ready to import now.'
+            : 'تم استقبال حزمة بيانات تجريبية بنجاح — يمكنك استيرادها الآن.'
         );
       }
     } finally {
@@ -193,8 +309,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
         await loadWebhookQueue();
         setWebhookMessage(
           isEn
-            ? `Merged ${json.campaigns.length} incoming webhook campaign(s) into the client dashboard!`
-            : `تم دمج ${json.campaigns.length} حملة واردة عبر Webhook في لوحة العميل!`
+            ? `Merged ${json.campaigns.length} incoming campaign(s) into the dashboard!`
+            : `تم دمج ${json.campaigns.length} حملة واردة في لوحة العميل!`
         );
       }
     } finally {
@@ -228,71 +344,280 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
       aria-modal="true"
       aria-label={isEn ? 'External Tool Integrations' : 'الربط والتكاملات مع الأدوات الخارجية'}
       dir={isEn ? 'ltr' : 'rtl'}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/65 dark:bg-slate-950/85 backdrop-blur-sm animate-in fade-in duration-200"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100">
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-700 dark:text-cyan-400">
-              <Plug className="w-5 h-5" />
-            </div>
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100">
+        {/* Header with 3D Gradient Icon */}
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3.5 gap-3">
+          <div className="flex items-center gap-3">
+            <Icon3D icon={Plug} variant="cyan" size="md" />
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 {isEn
-                  ? 'Automated Integrations & Data Sync'
-                  : 'التكاملات والربط الآلي لتسهيل جلب الحملات'}
+                  ? 'Official Integrations, Gmail Reports & Daily Schedule'
+                  : 'التكاملات الشرعية، تقارير Gmail والجدولة اليومية'}
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">
                 {isEn
-                  ? 'Connect Google Sheets or generate a Webhook URL for Zapier / Make / n8n to sync campaigns automatically'
-                  : 'اربط Google Sheets أو أنشئ رابط Webhook لـ Zapier / Make / n8n لسحب البيانات تلقائياً'}
+                  ? 'Extract scheduled brand reports from Gmail, sync Google Sheets, or connect Webhooks'
+                  : 'استخراج تقارير البراند المجدولة من Gmail، مزامنة Google Sheets، أو الربط عبر Webhooks'}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            aria-label={isEn ? 'Close integrations modal' : 'إغلاق نافذة التكاملات'}
+            aria-label={isEn ? 'Close' : 'إغلاق'}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950/60 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+        {/* Mobile-Friendly Grid / Scrollable Tabs */}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-950/70 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
+          <button
+            type="button"
+            onClick={() => setActiveTab('gmail')}
+            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'gmail'
+                ? 'bg-gradient-to-r from-rose-500 via-indigo-600 to-violet-600 text-white shadow-md'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Mail className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Gmail + Schedule' : 'Gmail + جدولة يومية'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('sheets')}
-            className={`flex-1 py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'sheets' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'sheets'
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>{isEn ? 'Google Sheets / CSV URL Sync' : 'مزامنة Google Sheets / رابط CSV'}</span>
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Google Sheets' : 'Google Sheets'}</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('webhook')}
-            className={`flex-1 py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'webhook' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'webhook'
+                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Webhook className="w-4 h-4" />
-            <span>{isEn ? 'Live Webhook (Zapier / Make / n8n)' : 'Webhook آلي (Zapier / Make / n8n)'}</span>
+            <Webhook className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Live Webhook' : 'Webhook آلي'}</span>
           </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('connectors')}
-            className={`flex-1 py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-              activeTab === 'connectors' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            className={`flex-1 py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === 'connectors'
+                ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Layers className="w-4 h-4" />
-            <span>{isEn ? '4 Ad Channel Connectors' : 'موصلات المنصات الأربعة'}</span>
+            <Layers className="w-4 h-4 shrink-0" />
+            <span>{isEn ? 'Templates' : 'قوالب المنصات'}</span>
           </button>
         </div>
+
+        {/* TAB 0: Official Gmail Brand Report Extractor + Schedule Options */}
+        {activeTab === 'gmail' && (
+          <div className="space-y-4 text-xs">
+            <div className="rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-emerald-500/10 border border-indigo-300/40 dark:border-indigo-500/30 p-3.5 flex items-start gap-3">
+              <Icon3D icon={CalendarClock} variant="violet" size="sm" />
+              <div className="space-y-1">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {isEn
+                    ? '100% Official & Free: Extract Scheduled Brand Reports Directly from Gmail'
+                    : 'طريقة شرعية ومجانية 100%: استخراج تقارير البراند المجدولة من Gmail يومياً'}
+                </p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {isEn
+                    ? 'Enable "Scheduled Email Reports (CSV)" inside Snapchat, TikTok, Meta, or Google Ads to your brand Gmail, then configure your daily sync schedule below.'
+                    : 'فعّل "إرسال التقارير المجدولة بالبريد (CSV)" من داخل مدير إعلانات سناب وتيك توك وميتا وجوجل إلى إيميل البراند، وحدد توقيت السحب اليومي بالأسفل.'}
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSaveGmailSchedule}
+              className="rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-4 space-y-3.5"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
+                    {isEn ? 'Brand Report Gmail Address' : 'إيميل Gmail المستقبل لتقارير البراند'}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={brandGmail}
+                    onChange={(e) => setBrandGmail(e.target.value)}
+                    placeholder="reports@yourbrand.com"
+                    dir="ltr"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1 flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>{isEn ? 'Daily Update Schedule Options' : 'خيارات جدولة التحديث اليومي (Schedule)'}</span>
+                  </label>
+                  <select
+                    value={scheduleOption}
+                    onChange={(e) => setScheduleOption(e.target.value as ScheduleOption)}
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-semibold"
+                  >
+                    <option value="daily_08">
+                      {isEn ? 'Daily at 08:00 AM (Yesterday Full Report)' : 'يومياً الساعة 8:00 صباحاً (تقرير أمس الكامل)'}
+                    </option>
+                    <option value="daily_14">
+                      {isEn ? 'Daily at 02:00 PM (Mid-Day Pacing Check)' : 'يومياً الساعة 2:00 ظهراً (متابعة منتصف اليوم)'}
+                    </option>
+                    <option value="daily_21">
+                      {isEn ? 'Daily at 09:00 PM (End-of-Day Close)' : 'يومياً الساعة 9:00 مساءً (إغلاق اليوم)'}
+                    </option>
+                    <option value="every_6h">
+                      {isEn ? 'Every 6 Hours (Continuous Auto-Sync)' : 'كل 6 ساعات (تحديث تلقائي مستمر)'}
+                    </option>
+                    <option value="weekly_sun">
+                      {isEn ? 'Weekly Summary (Every Sunday 09:00 AM)' : 'أسبوعياً (كل أحد الساعة 9:00 صباحاً)'}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div className="sm:col-span-2">
+                  <label className="text-slate-700 dark:text-slate-300 font-semibold block mb-1">
+                    {isEn ? 'Email Subject Filter Keywords' : 'كلمات فلترة عنوان الرسالة في Gmail'}
+                  </label>
+                  <input
+                    type="text"
+                    value={gmailSubjectFilter}
+                    onChange={(e) => setGmailSubjectFilter(e.target.value)}
+                    dir="ltr"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-slate-900 dark:text-white font-mono text-[11px]"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      checked={scheduleEnabled}
+                      onChange={(e) => setScheduleEnabled(e.target.checked)}
+                      className="rounded accent-indigo-600 w-4 h-4"
+                    />
+                    <span>{isEn ? 'Active' : 'مفعّل'}</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md hover:opacity-95 cursor-pointer"
+                  >
+                    {isEn ? 'Save Schedule' : 'حفظ الجدولة'}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {scheduleSavedMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-semibold">
+                {scheduleSavedMsg}
+              </div>
+            )}
+
+            {/* Official Google Apps Script Generator */}
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <span>
+                      {isEn
+                        ? 'Step 2: Official Google Apps Script (Runs inside your Gmail)'
+                        : 'الخطوة 2: كود Google Apps Script الرسمي (يعمل داخل حسابك مجاناً)'}
+                    </span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {isEn
+                      ? 'Open script.google.com → New Project → Paste code → Run installDailyScheduleTrigger() once.'
+                      : 'افتح script.google.com ← مشروع جديد ← الصق الكود ← شغّل دالة installDailyScheduleTrigger مرة واحدة فقط.'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyAppsScript}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm cursor-pointer"
+                >
+                  {copiedScript ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>
+                    {copiedScript
+                      ? isEn
+                        ? 'Script Copied!'
+                        : 'تم نسخ الكود!'
+                      : isEn
+                      ? 'Copy Gmail Script'
+                      : 'نسخ كود Gmail الآلي'}
+                  </span>
+                </button>
+              </div>
+
+              <pre
+                dir="ltr"
+                className="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] max-h-40 overflow-y-auto border border-slate-800 leading-relaxed"
+              >
+                {generatedAppsScript}
+              </pre>
+            </div>
+
+            {/* Instant Manual Email Report Paste */}
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+              <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                {isEn
+                  ? 'Quick Extract: Paste Email Report Table / CSV Attachment Content'
+                  : 'استخراج فوري: الصق محتوى تقرير الإيميل أو مرفق الـ CSV مباشرة'}
+              </span>
+              <textarea
+                rows={3}
+                value={rawEmailPaste}
+                onChange={(e) => setRawEmailPaste(e.target.value)}
+                placeholder={
+                  isEn
+                    ? 'Paste CSV rows from your brand report email here...'
+                    : 'الصق صفوف التقرير من الإيميل هنا للاستخراج الفوري...'
+                }
+                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              {emailExtractError && (
+                <p className="text-rose-600 dark:text-rose-400 text-[11px]">{emailExtractError}</p>
+              )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleExtractFromRawEmail}
+                  disabled={!rawEmailPaste.trim()}
+                  className="px-4 py-2 rounded-xl font-bold bg-gradient-to-r from-emerald-500 to-teal-600 text-white disabled:opacity-40 cursor-pointer"
+                >
+                  {isEn ? 'Extract & Import Now' : 'استخراج واستيراد للوحة الآن'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* TAB 1: Google Sheets / CSV Live URL */}
         {activeTab === 'sheets' && (
@@ -302,12 +627,12 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 {isEn ? (
                   <>
                     Paste a shared <strong>Google Sheets</strong> URL (viewer access) or a direct CSV export link from{' '}
-                    <strong>Supermetrics / Funnel / Looker</strong> to pull metrics immediately (connected data remains the user’s responsibility):
+                    <strong>Supermetrics / Funnel / Looker</strong> to pull metrics immediately:
                   </>
                 ) : (
                   <>
                     الصق رابط ملف <strong>Google Sheets</strong> (المشارك للمشاهدة) أو رابط تصدير CSV من أي أداة تقارير مثل{' '}
-                    <strong>Supermetrics / Funnel / Looker</strong> وسيتم سحب الأرقام فوراً للوحة (البيانات المربوطة هي مسؤولية المستخدم):
+                    <strong>Supermetrics / Funnel / Looker</strong> وسيتم سحب الأرقام فوراً للوحة:
                   </>
                 )}
               </p>
@@ -353,24 +678,24 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setImportMode('merge')}
-                    className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg font-semibold border cursor-pointer ${
                       importMode === 'merge'
                         ? 'bg-emerald-600 text-white border-emerald-500'
                         : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
                     }`}
                   >
-                    {isEn ? 'Merge with Current Month' : 'دمج مع الشهر الحالي'}
+                    {isEn ? 'Merge' : 'دمج مع الشهر'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setImportMode('replace')}
-                    className={`px-2.5 py-1 rounded-lg font-semibold border cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-lg font-semibold border cursor-pointer ${
                       importMode === 'replace'
                         ? 'bg-indigo-600 text-white border-indigo-500'
                         : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
                     }`}
                   >
-                    {isEn ? 'Replace Month Data' : 'استبدال بيانات الشهر'}
+                    {isEn ? 'Replace' : 'استبدال الشهر'}
                   </button>
                 </div>
 
@@ -402,19 +727,19 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
 
             {fetchedCampaigns.length > 0 && (
               <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-500/30 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     {isEn
-                      ? `Successfully fetched ${fetchedCampaigns.length} ad rows from the sheet!`
-                      : `تم سحب ${fetchedCampaigns.length} صف إعلاني من الجدول بنجاح!`}
+                      ? `Fetched ${fetchedCampaigns.length} ad rows!`
+                      : `تم سحب ${fetchedCampaigns.length} صف إعلاني بنجاح!`}
                   </span>
                   <button
                     type="button"
                     onClick={handleConfirmSheetImport}
                     className="px-4 py-1.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
                   >
-                    {isEn ? 'Confirm & Import to Dashboard' : 'اعتماد واستيراد للوحة'}
+                    {isEn ? 'Confirm & Import' : 'اعتماد واستيراد للوحة'}
                   </button>
                 </div>
                 {resolvedUrl && (
@@ -434,8 +759,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
               <div className="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-center space-y-3">
                 <p className="text-slate-700 dark:text-slate-300">
                   {isEn
-                    ? 'Automated Webhooks require an account sign-up to generate a private, secure endpoint per client.'
-                    : 'يتطلب Webhook الآلي تسجيل حساب بالايميل لإنشاء رابط ربط خاص وآمن لكل عميل.'}
+                    ? 'Automated Webhooks require an account sign-up to generate a private endpoint per client.'
+                    : 'يتطلب Webhook الآلي تسجيل حساب لإنشاء رابط ربط خاص وآمن لكل عميل.'}
                 </p>
                 <button
                   type="button"
@@ -445,9 +770,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   }}
                   className="px-4 py-2 rounded-xl font-bold bg-indigo-600 text-white cursor-pointer"
                 >
-                  {isEn
-                    ? 'Sign Up with Email (Free Month) to Enable Webhook'
-                    : 'سجّل بالايميل (شهر مجاني) لتفعيل الـ Webhook'}
+                  {isEn ? 'Sign Up to Enable Webhook' : 'سجّل لتفعيل الـ Webhook'}
                 </button>
               </div>
             ) : (
@@ -456,15 +779,15 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">
                       {isEn
-                        ? `Dedicated Webhook URL for Client (${activeClient?.name}):`
-                        : `رابط Webhook المخصص للعميل (${activeClient?.name}):`}
+                        ? `Dedicated Webhook URL (${activeClient?.name}):`
+                        : `رابط Webhook المخصص (${activeClient?.name}):`}
                     </span>
                     <button
                       type="button"
                       onClick={handleCopyWebhook}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer"
                     >
-                      {copiedWebhook ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedWebhook ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedWebhook ? (isEn ? 'Copied' : 'تم النسخ') : isEn ? 'Copy URL' : 'نسخ الرابط'}</span>
                     </button>
                   </div>
@@ -474,33 +797,15 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   >
                     POST {webhookEndpoint}
                   </div>
-                  <div className="space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
-                    <span>
-                      {isEn
-                        ? 'Send a JSON POST request from Zapier, Make, or n8n in this format:'
-                        : 'أرسل طلب POST بصيغة JSON من Zapier أو Make أو n8n بهذا الشكل:'}
-                    </span>
-                    <pre
-                      dir="ltr"
-                      className="p-2.5 rounded-lg bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-indigo-700 dark:text-indigo-300 font-mono text-[10px] whitespace-pre-wrap break-words"
-                    >
-{`{
-  "campaigns": [{ "platform": "meta", "campaignName": "Camp_1", "date": "2026-11-16", "spend": 150, "revenue": 900, "purchases": 9 }]
-}`}
-                    </pre>
-                  </div>
-
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       disabled={isWebhookLoading}
                       onClick={handleSimulateWebhook}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold bg-indigo-50 dark:bg-indigo-600/20 hover:bg-indigo-100 dark:hover:bg-indigo-600/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>
-                        {isEn ? 'Test Sample Webhook Payload' : 'تجربة إرسال حزمة Webhook الآن'}
-                      </span>
+                      <span>{isEn ? 'Test Sample Webhook' : 'تجربة إرسال حزمة Webhook'}</span>
                     </button>
 
                     {pendingWebhookCount > 0 && (
@@ -508,13 +813,13 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                         type="button"
                         disabled={isWebhookLoading}
                         onClick={handleConsumeWebhooks}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>
                           {isEn
-                            ? `Import (${pendingWebhookCount}) Incoming Campaigns`
-                            : `استيراد (${pendingWebhookCount}) حملة واردة للوحة`}
+                            ? `Import (${pendingWebhookCount}) Campaigns`
+                            : `استيراد (${pendingWebhookCount}) حملة واردة`}
                         </span>
                       </button>
                     )}
@@ -533,9 +838,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   </span>
                   {webhookEvents.length === 0 ? (
                     <p className="text-slate-500 text-[11px]">
-                      {isEn
-                        ? 'No webhook events received yet. Click "Test Sample Webhook Payload" to test the connection.'
-                        : 'لم تصل أحداث Webhook بعد. اضغط "تجربة إرسال حزمة Webhook الآن" لاختبار الربط.'}
+                      {isEn ? 'No webhook events received yet.' : 'لم تصل أحداث Webhook بعد.'}
                     </p>
                   ) : (
                     <div className="space-y-1.5 max-h-40 overflow-y-auto">
@@ -557,13 +860,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                                 : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                             }`}
                           >
-                            {evt.consumed
-                              ? isEn
-                                ? 'Merged'
-                                : 'تم الدمج'
-                              : isEn
-                              ? 'Ready to Import'
-                              : 'جاهز للاستيراد'}
+                            {evt.consumed ? (isEn ? 'Merged' : 'تم الدمج') : isEn ? 'Ready' : 'جاهز'}
                           </span>
                         </div>
                       ))}
@@ -578,22 +875,17 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
         {/* TAB 3: Platform Export Connectors */}
         {activeTab === 'connectors' && (
           <div className="space-y-3 text-xs">
-            {/* Language Switcher for Native Templates */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2">
               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                {isEn
-                  ? 'Select template file language for the 4 platforms:'
-                  : 'اختر لغة ملف القالب الجاهز للمنصات الأربعة:'}
+                {isEn ? 'Select template language:' : 'اختر لغة ملف القالب الجاهز:'}
               </span>
               <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px]">
                 <Languages className="w-3.5 h-3.5 text-slate-500 mx-1" />
                 <button
                   type="button"
                   onClick={() => setTemplateLang('ar')}
-                  className={`px-2.5 py-0.5 rounded font-bold cursor-pointer ${
-                    templateLang === 'ar'
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300'
+                  className={`px-2.5 py-1 rounded font-bold cursor-pointer ${
+                    templateLang === 'ar' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   عربي
@@ -601,10 +893,8 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTemplateLang('en')}
-                  className={`px-2.5 py-0.5 rounded font-bold cursor-pointer ${
-                    templateLang === 'en'
-                      ? 'bg-indigo-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300'
+                  className={`px-2.5 py-1 rounded font-bold cursor-pointer ${
+                    templateLang === 'en' ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   English
@@ -617,34 +907,26 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                 [
                   {
                     id: 'snapchat',
-                    guideAr:
-                      'من Ads Manager اختر Manage Ads ← Columns: Spend, Paid Impressions, Swipe Ups, Purchases, Purchase Value ثم Export By Day.',
-                    guideEn:
-                      'In Snapchat Ads Manager, go to Manage Ads → Columns: Spend, Paid Impressions, Swipe Ups, Purchases, Purchase Value, then Export By Day.',
+                    guideAr: 'من Ads Manager اختر Manage Ads ← Columns ثم Schedule / Export By Day.',
+                    guideEn: 'In Snapchat Ads Manager, go to Manage Ads → Columns → Schedule / Export By Day.',
                     cols: 'Campaign Name, Ad Squad Name, Ad Name, Start Time, Spend, Purchase Value, Purchases',
                   },
                   {
                     id: 'tiktok',
-                    guideAr:
-                      'من TikTok Ads Manager اختر Reporting ← Breakdown: By Day ثم Export CSV/TSV.',
-                    guideEn:
-                      'In TikTok Ads Manager, go to Reporting → Breakdown: By Day, then Export CSV/TSV.',
+                    guideAr: 'من TikTok Ads Manager اختر Reporting ← Breakdown: By Day ثم Schedule / Export CSV.',
+                    guideEn: 'In TikTok Ads Manager, go to Reporting → Breakdown: By Day → Schedule / Export CSV.',
                     cols: 'Campaign name, Ad group name, Ad name, By Day, Cost, Complete Payment Value, Complete Payment',
                   },
                   {
                     id: 'meta',
-                    guideAr:
-                      'من Meta Ads Manager اختر Breakdown ← By Time: Day ثم Export Table Data (CSV).',
-                    guideEn:
-                      'In Meta Ads Manager, select Breakdown → By Time: Day, then Export Table Data (CSV).',
+                    guideAr: 'من Meta Ads Manager اختر Breakdown ← By Time: Day ثم Schedule / Export CSV.',
+                    guideEn: 'In Meta Ads Manager, select Breakdown → By Time: Day → Schedule / Export CSV.',
                     cols: 'Campaign name, Ad set name, Ad name, Reporting starts, Amount spent, Purchases conversion value',
                   },
                   {
                     id: 'google',
-                    guideAr:
-                      'من Google Ads اختر Campaigns ← Segment: Time (Day) ثم Download CSV مباشرة بدون حذف أسطر العنوان.',
-                    guideEn:
-                      'In Google Ads, go to Campaigns → Segment: Time (Day), then Download CSV directly without deleting header lines.',
+                    guideAr: 'من Google Ads اختر Campaigns ← Segment: Time (Day) ثم Schedule / Download CSV.',
+                    guideEn: 'In Google Ads, go to Campaigns → Segment: Time (Day) → Schedule / Download CSV.',
                     cols: 'Campaign, Ad group, Day, Cost, Conv. value, Conversions, Impr., Clicks',
                   },
                 ] as const
@@ -670,7 +952,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDownloadPlatformTemplate(conn.id)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                     <span>
