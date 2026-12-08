@@ -50,7 +50,7 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
         aria-label={ariaLabel || placeholder}
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl border border-[#D1D5DB]/90 dark:border-white/15 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs hover:bg-white/95 dark:hover:bg-[#1F2937]/90 transition-colors cursor-pointer"
+        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl border border-[#D1D5DB] dark:border-white/15 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs hover:bg-white/95 dark:hover:bg-[#1F2937]/90 transition-colors cursor-pointer"
       >
         <span className="flex items-center gap-2 min-w-0">
           {selectedOption?.icon && <span className="shrink-0">{selectedOption.icon}</span>}
@@ -66,7 +66,7 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
       {open && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full min-w-[190px] rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-xl py-1.5 max-h-64 overflow-y-auto"
+          className="absolute z-50 mt-1.5 w-full min-w-[190px] rounded-2xl border border-[#E5E7EB] dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-xl py-1.5 max-h-64 overflow-y-auto"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -82,7 +82,7 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
                 }}
                 className={`w-full px-3.5 py-2.5 text-start flex items-center justify-between gap-2 text-xs sm:text-sm transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#111827]/95 text-[#F9FAFB] dark:bg-[#F9FAFB]/95 dark:text-[#111827] font-black'
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] font-black'
                     : 'text-[#111827] dark:text-[#F9FAFB] hover:bg-[#F3F4F6]/80 dark:hover:bg-[#1F2937]/80 font-semibold'
                 }`}
               >
