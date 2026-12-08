@@ -244,7 +244,7 @@ export const Header: React.FC<HeaderProps> = ({
     CURRENCY_OPTIONS.find((c) => c.value === currency)?.label || currency;
 
   return (
-    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB]/80 dark:border-white/10 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+    <header className="sticky top-0 z-50 w-full border-b border-[#E5E7EB]/80 dark:border-white/10 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
       {/* Architectural Top Accent Bar */}
       <div className="h-[2px] w-full bg-[#111827] dark:bg-[#F9FAFB]" />
 
@@ -311,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={handleThemeClick}
               aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white/75 dark:bg-[#1F2937]/75 backdrop-blur-md text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/10 transition-colors cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/10 transition-colors cursor-pointer"
             >
               {effectiveDark ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -332,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
               className={`h-9 inline-flex items-center justify-center gap-1 px-3 rounded-xl text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer ${
                 mobileToolsOpen
                   ? 'bg-[#111827] text-[#F9FAFB] border-[#111827] dark:bg-[#F9FAFB] dark:text-[#111827] dark:border-[#F9FAFB]'
-                  : 'bg-white/75 dark:bg-[#1F2937]/75 text-[#374151] dark:text-[#E5E7EB] border-[#D1D5DB]/80 dark:border-white/10'
+                  : 'bg-white/70 dark:bg-[#1F2937]/70 hover:bg-white/90 dark:hover:bg-[#1F2937]/90 text-[#111827] dark:text-[#E5E7EB] border-[#D1D5DB]/80 dark:border-white/10'
               }`}
             >
               <span>{isEn ? 'Tools' : 'الأدوات'}</span>
