@@ -1318,307 +1318,302 @@ function AppContent() {
       className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] font-sans transition-colors duration-200 pb-24 sm:pb-0 text-sm sm:text-base"
       dir={isEn ? 'ltr' : 'rtl'}
     >
-      <div className="no-print w-full">
-        {/* Sticky Header Wrapper */}
-        <div className="sticky top-0 z-40 w-full">
-          <Header
-            onOpenUpload={() => setIsUploadModalOpen(true)}
-            onLoadDemo={handleLoadDemo}
-            onDownloadSample={handleDownloadSample}
-            onOpenPrintReport={() => setIsPrintModalOpen(true)}
-            onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
-            onOpenCustomizer={() => setIsCustomizerOpen(true)}
-            onOpenIntegrations={() => setIsIntegrationsOpen(true)}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-            logoUrl={reportSettings.logoUrl}
-            selectedPlatform={selectedPlatform}
-            onSelectPlatform={setSelectedPlatform}
-            dateRange={dateRange}
-            onDateChange={setDateRange}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-            availableDates={availableDates}
-            brandName={reportSettings.brandName}
-            user={user}
-            trial={trial}
-          />
-        </div>
+      <Header
+        onOpenUpload={() => setIsUploadModalOpen(true)}
+        onLoadDemo={handleLoadDemo}
+        onDownloadSample={handleDownloadSample}
+        onOpenPrintReport={() => setIsPrintModalOpen(true)}
+        onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
+        onOpenCustomizer={() => setIsCustomizerOpen(true)}
+        onOpenIntegrations={() => setIsIntegrationsOpen(true)}
+        themeMode={themeMode}
+        onToggleTheme={handleToggleTheme}
+        logoUrl={reportSettings.logoUrl}
+        selectedPlatform={selectedPlatform}
+        onSelectPlatform={setSelectedPlatform}
+        dateRange={dateRange}
+        onDateChange={setDateRange}
+        currency={currency}
+        onCurrencyChange={setCurrency}
+        availableDates={availableDates}
+        brandName={reportSettings.brandName}
+        user={user}
+        trial={trial}
+      />
 
-        {statusToast && (
-          <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
-            <div
-              role="status"
-              className={`rounded-2xl border px-4 py-3 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${
-                statusToast.tone === 'error'
-                  ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
-                  : 'bg-[#111827] dark:bg-[#1F2937] border-[#374151] text-[#F9FAFB]'
-              }`}
+      {statusToast && (
+        <div className="no-print max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+          <div
+            role="status"
+            className={`rounded-2xl border px-4 py-3 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${
+              statusToast.tone === 'error'
+                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
+                : 'bg-[#111827] dark:bg-[#1F2937] border-[#374151] text-[#F9FAFB]'
+            }`}
+          >
+            <span className="leading-relaxed">{statusToast.text}</span>
+            <button
+              type="button"
+              onClick={() => setStatusToast(null)}
+              className="opacity-75 hover:opacity-100 cursor-pointer px-2 py-0.5 text-base font-black"
             >
-              <span className="leading-relaxed">{statusToast.text}</span>
-              <button
-                type="button"
-                onClick={() => setStatusToast(null)}
-                className="opacity-75 hover:opacity-100 cursor-pointer px-2 py-0.5 text-base font-black"
-              >
-                ×
-              </button>
-            </div>
+              ×
+            </button>
           </div>
-        )}
+        </div>
+      )}
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
-          <ClientWorkspaceBar
-            isAuthenticated={Boolean(user)}
-            clients={clients}
-            activeClient={activeClient}
-            activeMonthKey={activeMonthKey}
-            selectedMonthKeys={selectedMonthKeys}
-            isAggregatedView={isAggregatedView}
-            currency={currency}
-            hasUnsavedChanges={hasUnsavedChanges}
-            isSavingMonth={isSavingMonth}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-            momComparison={reportSettings.visibleSections.momComparison ? momComparison : null}
-            monthlySeries={monthlySeries}
-            onSelectClient={handleSelectClient}
-            onCreateClient={handleCreateClient}
-            onUpdateClientRouting={handleUpdateClientRouting}
-            onDeleteClient={handleDeleteClient}
-            onSelectMonth={handleSelectMonth}
-            onSelectAllMonths={handleSelectAllMonths}
-            onToggleMonthInGroup={handleToggleMonthInGroup}
-            onSaveMonth={() => persistMonthToServer(campaigns, aiAnalysis)}
-            onOpenCustomizer={() => setIsCustomizerOpen(true)}
-            onOpenIntegrations={() => setIsIntegrationsOpen(true)}
-            onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
-          />
+      <main className="no-print flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+        <ClientWorkspaceBar
+          isAuthenticated={Boolean(user)}
+          clients={clients}
+          activeClient={activeClient}
+          activeMonthKey={activeMonthKey}
+          selectedMonthKeys={selectedMonthKeys}
+          isAggregatedView={isAggregatedView}
+          currency={currency}
+          hasUnsavedChanges={hasUnsavedChanges}
+          isSavingMonth={isSavingMonth}
+          themeMode={themeMode}
+          onToggleTheme={handleToggleTheme}
+          momComparison={reportSettings.visibleSections.momComparison ? momComparison : null}
+          monthlySeries={monthlySeries}
+          onSelectClient={handleSelectClient}
+          onCreateClient={handleCreateClient}
+          onUpdateClientRouting={handleUpdateClientRouting}
+          onDeleteClient={handleDeleteClient}
+          onSelectMonth={handleSelectMonth}
+          onSelectAllMonths={handleSelectAllMonths}
+          onToggleMonthInGroup={handleToggleMonthInGroup}
+          onSaveMonth={() => persistMonthToServer(campaigns, aiAnalysis)}
+          onOpenCustomizer={() => setIsCustomizerOpen(true)}
+          onOpenIntegrations={() => setIsIntegrationsOpen(true)}
+          onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
+        />
 
-          {user && campaigns.length === 0 ? (
-            <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 sm:p-12 text-center space-y-5 shadow-xs">
-              <div className="w-14 h-14 rounded-2xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center mx-auto shadow-xs">
-                <Sparkles className="w-7 h-7" />
-              </div>
-              <div className="max-w-lg mx-auto space-y-2.5">
-                <h2 className="text-lg sm:text-xl font-black text-[#111827] dark:text-[#F9FAFB]">
-                  {isEn
-                    ? `Welcome to your executive workspace, ${user.name}`
-                    : `أهلاً بك في مساحة عملك التنفيذية، ${user.name}`}
-                </h2>
-                <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed">
-                  {isEn
-                    ? 'Your dashboard is clean and ready for your real Snapchat, TikTok, Meta, and Google campaign reports. Upload a CSV/Excel file or sync Google Sheets / Gmail to begin.'
-                    : 'لوحتك نظيفة وجاهزة الآن لاستقبال بيانات حملاتك الفعلية من سناب شات، تيك توك، ميتا، وجوجل. ارفع أول ملف تقرير أو اربط شيت جوجل / Gmail للبدء فوراً.'}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsUploadModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#111827] hover:bg-[#374151] dark:bg-[#F9FAFB] dark:hover:bg-[#E5E7EB] text-[#F9FAFB] dark:text-[#111827] shadow-xs transition-all cursor-pointer"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>{isEn ? 'Upload First CSV / Excel' : 'ارفع أول ملف CSV / Excel'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsIntegrationsOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#F9FAFB] hover:bg-[#E5E7EB] dark:bg-[#1F2937] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-all cursor-pointer"
-                >
-                  <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>{isEn ? 'Connect Google Sheets / Gmail' : 'اربط Google Sheets / Gmail'}</span>
-                </button>
-              </div>
-
-              <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
-                {isEn ? (
-                  <>
-                    Need a quick preview first? Load the <strong>Demo Dataset</strong> from the top bar anytime.
-                  </>
-                ) : (
-                  <>
-                    تحتاج لتجربة سريعة أولاً؟ يمكنك تحميل <strong>عينة البيانات</strong> من الشريط العلوي في أي وقت.
-                  </>
-                )}
+        {user && campaigns.length === 0 ? (
+          <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-8 sm:p-12 text-center space-y-5 shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center mx-auto shadow-xs">
+              <Sparkles className="w-7 h-7" />
+            </div>
+            <div className="max-w-lg mx-auto space-y-2.5">
+              <h2 className="text-lg sm:text-xl font-black text-[#111827] dark:text-[#F9FAFB]">
+                {isEn
+                  ? `Welcome to your executive workspace, ${user.name}`
+                  : `أهلاً بك في مساحة عملك التنفيذية، ${user.name}`}
+              </h2>
+              <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed">
+                {isEn
+                  ? 'Your dashboard is clean and ready for your real Snapchat, TikTok, Meta, and Google campaign reports. Upload a CSV/Excel file or sync Google Sheets / Gmail to begin.'
+                  : 'لوحتك نظيفة وجاهزة الآن لاستقبال بيانات حملاتك الفعلية من سناب شات، تيك توك، ميتا، وجوجل. ارفع أول ملف تقرير أو اربط شيت جوجل / Gmail للبدء فوراً.'}
               </p>
             </div>
-          ) : (
-            <>
-              {reportSettings.visibleSections.kpis && (
-                <section id="section-kpis" className="scroll-mt-24">
-                  <ExecutiveSummary
-                    metrics={overallMetrics}
-                    currency={currency}
-                    targetCpa={targetCpa}
-                  />
-                </section>
-              )}
 
-              {reportSettings.visibleSections.platforms && (
-                <section id="section-platforms" className="scroll-mt-24">
-                  <PlatformBreakdownCard
-                    platforms={platformBreakdown}
-                    currency={currency}
-                    selectedPlatform={selectedPlatform}
-                    onSelectPlatform={setSelectedPlatform}
-                  />
-                </section>
-              )}
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsUploadModalOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#111827] hover:bg-[#374151] dark:bg-[#F9FAFB] dark:hover:bg-[#E5E7EB] text-[#F9FAFB] dark:text-[#111827] shadow-xs transition-all cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                <span>{isEn ? 'Upload First CSV / Excel' : 'ارفع أول ملف CSV / Excel'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsIntegrationsOpen(true)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#F9FAFB] hover:bg-[#E5E7EB] dark:bg-[#1F2937] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-all cursor-pointer"
+              >
+                <Link2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>{isEn ? 'Connect Google Sheets / Gmail' : 'اربط Google Sheets / Gmail'}</span>
+              </button>
+            </div>
 
-              {reportSettings.visibleSections.charts && (
-                <section id="section-charts" className="scroll-mt-24">
-                  <PerformanceCharts
-                    campaigns={filteredCampaigns}
-                    dailyDays={dailyBreakdown.days}
-                    hasExactDailyData={dailyBreakdown.summary.hasExactDailyData}
-                    currency={currency}
-                  />
-                </section>
+            <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
+              {isEn ? (
+                <>
+                  Need a quick preview first? Load the <strong>Demo Dataset</strong> from the top bar anytime.
+                </>
+              ) : (
+                <>
+                  تحتاج لتجربة سريعة أولاً؟ يمكنك تحميل <strong>عينة البيانات</strong> من الشريط العلوي في أي وقت.
+                </>
               )}
-
-              {reportSettings.visibleSections.dailyBreakdown && (
-                <section id="section-daily" className="scroll-mt-24">
-                  <DailyAdBreakdown
-                    days={dailyBreakdown.days}
-                    summary={dailyBreakdown.summary}
-                    adBreakdown={adBreakdown}
-                    currency={currency}
-                  />
-                </section>
-              )}
-
-              {reportSettings.visibleSections.campaignsTable && (
-                <section id="section-campaigns" className="scroll-mt-24">
-                  <CampaignsTable
-                    campaigns={filteredCampaigns}
-                    currency={currency}
-                    avgCpa={overallMetrics.cpa}
-                  />
-                </section>
-              )}
-
-              <section id="section-decisions" className="scroll-mt-24">
-                <DecisionActionCenter
-                  adBreakdown={adBreakdown}
-                  platforms={platformBreakdown}
-                  overallMetrics={overallMetrics}
+            </p>
+          </div>
+        ) : (
+          <>
+            {reportSettings.visibleSections.kpis && (
+              <section id="section-kpis" className="scroll-mt-28">
+                <ExecutiveSummary
+                  metrics={overallMetrics}
                   currency={currency}
                   targetCpa={targetCpa}
-                  targetRoas={reportSettings.targetRoas}
                 />
               </section>
+            )}
 
-              {reportSettings.visibleSections.aiInsights && (
-                <section id="section-ai" className="scroll-mt-24">
-                  <AiAnalysisCard
-                    analysis={aiAnalysis}
-                    isLoading={isAiLoading}
-                    onRunAnalysis={handleRunAiAnalysis}
-                    campaigns={filteredCampaigns}
-                    currency={currency}
-                    historicalMonthsCount={previousStoredMonths.length}
-                    clientName={activeClient?.name}
-                  />
-                </section>
-              )}
-            </>
-          )}
-        </main>
+            {reportSettings.visibleSections.platforms && (
+              <section id="section-platforms" className="scroll-mt-28">
+                <PlatformBreakdownCard
+                  platforms={platformBreakdown}
+                  currency={currency}
+                  selectedPlatform={selectedPlatform}
+                  onSelectPlatform={setSelectedPlatform}
+                />
+              </section>
+            )}
 
-        <footer className="border-t border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] py-4 text-center text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
-          <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-            <p>
-              {isEn
-                ? `${reportSettings.brandName || 'ROAS Pulse'} Ad Analytics & ROAS Intelligence • 1-Month Free Trial then $2.95/mo`
-                : `نظام ${reportSettings.brandName || 'ROAS Pulse'} لتحليل الحملات الإعلانية وعائد الإنفاق • شهر مجاني بعد التسجيل بالايميل ثم $2.95 شهرياً`}
-            </p>
-            <div className="flex items-center gap-3 font-bold">
-              <a
-                href="/privacy"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo('/privacy');
-                }}
-                className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
-              >
-                {isEn ? 'Privacy Policy' : 'سياسة الخصوصية'}
-              </a>
-              <span className="text-[#D1D5DB] dark:text-[#374151]">•</span>
-              <a
-                href="/terms-refund"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo('/terms-refund');
-                }}
-                className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
-              >
-                {isEn ? 'Terms & Refund Policy' : 'الشروط والأحكام والاسترداد'}
-              </a>
-            </div>
-          </div>
-        </footer>
+            {reportSettings.visibleSections.charts && (
+              <section id="section-charts" className="scroll-mt-28">
+                <PerformanceCharts
+                  campaigns={filteredCampaigns}
+                  dailyDays={dailyBreakdown.days}
+                  hasExactDailyData={dailyBreakdown.summary.hasExactDailyData}
+                  currency={currency}
+                />
+              </section>
+            )}
 
-        {campaigns.length > 0 && (
-          <nav
-            aria-label={isEn ? 'Report Sections' : 'أقسام التقرير التنفيذية'}
-            className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/85 dark:bg-[#111827]/85 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1F2937] px-2 py-2 grid grid-cols-4 gap-1.5 shadow-[0_-4px_20px_rgba(17,24,39,0.06)]"
-          >
-            <button
-              type="button"
-              onClick={() => jumpToSection('section-kpis')}
-              className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                activeNavSection === 'section-kpis'
-                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
-                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>{isEn ? 'KPIs' : 'الملخص'}</span>
-            </button>
+            {reportSettings.visibleSections.dailyBreakdown && (
+              <section id="section-daily" className="scroll-mt-28">
+                <DailyAdBreakdown
+                  days={dailyBreakdown.days}
+                  summary={dailyBreakdown.summary}
+                  adBreakdown={adBreakdown}
+                  currency={currency}
+                />
+              </section>
+            )}
 
-            <button
-              type="button"
-              onClick={() => jumpToSection('section-platforms')}
-              className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                activeNavSection === 'section-platforms'
-                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
-                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
-              }`}
-            >
-              <Layers className="w-4 h-4" />
-              <span>{isEn ? 'Platforms' : 'المنصات'}</span>
-            </button>
+            {reportSettings.visibleSections.campaignsTable && (
+              <section id="section-campaigns" className="scroll-mt-28">
+                <CampaignsTable
+                  campaigns={filteredCampaigns}
+                  currency={currency}
+                  avgCpa={overallMetrics.cpa}
+                />
+              </section>
+            )}
 
-            <button
-              type="button"
-              onClick={() => jumpToSection('section-decisions')}
-              className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                activeNavSection === 'section-decisions'
-                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
-                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
-              }`}
-            >
-              <Target className="w-4 h-4" />
-              <span>{isEn ? 'Decisions' : 'القرارات'}</span>
-            </button>
+            <section id="section-decisions" className="scroll-mt-28">
+              <DecisionActionCenter
+                adBreakdown={adBreakdown}
+                platforms={platformBreakdown}
+                overallMetrics={overallMetrics}
+                currency={currency}
+                targetCpa={targetCpa}
+                targetRoas={reportSettings.targetRoas}
+              />
+            </section>
 
-            <button
-              type="button"
-              onClick={() => jumpToSection('section-ai')}
-              className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                activeNavSection === 'section-ai'
-                  ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
-                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>{isEn ? 'AI Advisor' : 'مستشار AI'}</span>
-            </button>
-          </nav>
+            {reportSettings.visibleSections.aiInsights && (
+              <section id="section-ai" className="scroll-mt-28">
+                <AiAnalysisCard
+                  analysis={aiAnalysis}
+                  isLoading={isAiLoading}
+                  onRunAnalysis={handleRunAiAnalysis}
+                  campaigns={filteredCampaigns}
+                  currency={currency}
+                  historicalMonthsCount={previousStoredMonths.length}
+                  clientName={activeClient?.name}
+                />
+              </section>
+            )}
+          </>
         )}
-      </div>
+      </main>
+
+      <footer className="no-print border-t border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] py-4 text-center text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+          <p>
+            {isEn
+              ? `${reportSettings.brandName || 'ROAS Pulse'} Ad Analytics & ROAS Intelligence • 1-Month Free Trial then $2.95/mo`
+              : `نظام ${reportSettings.brandName || 'ROAS Pulse'} لتحليل الحملات الإعلانية وعائد الإنفاق • شهر مجاني بعد التسجيل بالايميل ثم $2.95 شهرياً`}
+          </p>
+          <div className="flex items-center gap-3 font-bold">
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('/privacy');
+              }}
+              className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
+            >
+              {isEn ? 'Privacy Policy' : 'سياسة الخصوصية'}
+            </a>
+            <span className="text-[#D1D5DB] dark:text-[#374151]">•</span>
+            <a
+              href="/terms-refund"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('/terms-refund');
+              }}
+              className="text-[#111827] dark:text-[#F9FAFB] hover:underline"
+            >
+              {isEn ? 'Terms & Refund Policy' : 'الشروط والأحكام والاسترداد'}
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {campaigns.length > 0 && (
+        <nav
+          aria-label={isEn ? 'Report Sections' : 'أقسام التقرير التنفيذية'}
+          className="no-print sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/85 dark:bg-[#111827]/85 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1F2937] px-2 py-2 grid grid-cols-4 gap-1.5 shadow-[0_-4px_20px_rgba(17,24,39,0.06)]"
+        >
+          <button
+            type="button"
+            onClick={() => jumpToSection('section-kpis')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeNavSection === 'section-kpis'
+                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            <span>{isEn ? 'KPIs' : 'الملخص'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jumpToSection('section-platforms')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeNavSection === 'section-platforms'
+                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span>{isEn ? 'Platforms' : 'المنصات'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jumpToSection('section-decisions')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeNavSection === 'section-decisions'
+                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+            }`}
+          >
+            <Target className="w-4 h-4" />
+            <span>{isEn ? 'Decisions' : 'القرارات'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jumpToSection('section-ai')}
+            className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              activeNavSection === 'section-ai'
+                ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{isEn ? 'AI Advisor' : 'مستشار AI'}</span>
+          </button>
+        </nav>
+      )}
 
       <CsvUploadModal
         isOpen={isUploadModalOpen}
