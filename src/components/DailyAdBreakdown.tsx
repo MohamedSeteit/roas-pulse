@@ -45,7 +45,7 @@ const SHORT_PLATFORM_LABEL_EN: Record<AdPlatform, string> = {
 
 function BrandBadge({ platform, label }: { platform: AdPlatform; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap">
       {platform === 'snapchat' && (
         <span className="w-2.5 h-2.5 rounded-xs bg-[#FFFC00] border border-black/20 shrink-0" />
       )}
@@ -117,20 +117,20 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
   const getFatigueBadge = (signal: AdBreakdownItem['fatigueSignal']) => {
     if (signal === 'fatigued') {
       return (
-        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+        <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
           {isEn ? '▼ Fatigued / Declining' : '▼ إجهاد / تراجع'}
         </span>
       );
     }
     if (signal === 'watch') {
       return (
-        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+        <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
           {isEn ? '▬ Watch Closely' : '▬ تحت المراقبة'}
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+      <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
         {isEn ? '▲ Healthy & Stable' : '▲ سليم ومستقر'}
       </span>
     );
@@ -138,7 +138,9 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
 
   return (
     <section
-      aria-label={isEn ? 'Day-by-Day & Ad Breakdown' : 'التفصيل اليومي وتفاصيل الإعلانات'}
+      aria-label={
+        isEn ? 'Day-by-Day & Ad Breakdown' : 'التفصيل اليومي وتفاصيل الإعلانات'
+      }
       className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-4 shadow-xs"
     >
       {/* Section Header & View Toggle */}
@@ -148,13 +150,13 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
             <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
               <CalendarDays className="w-4 h-4" />
             </span>
-            <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB]">
+            <h3 className="text-base sm:text-lg font-black text-[#111827] dark:text-[#F9FAFB]">
               {isEn
                 ? 'Day-by-Day & Creative Ad Breakdown'
                 : 'التفصيل اليومي وتفاصيل الإعلانات (Day-by-Day & Ad Breakdown)'}
             </h3>
             <span
-              className={`h-6 inline-flex items-center text-[11px] px-2.5 rounded-lg font-bold border ${
+              className={`h-6 inline-flex items-center text-xs px-2.5 rounded-lg font-bold border ${
                 summary.hasExactDailyData
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                   : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
@@ -163,13 +165,17 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
               {summary.hasExactDailyData
                 ? isEn
                   ? `▲ Exact Daily Data (${summary.totalDays} days)`
-                  : `▲ تفصيل يومي فعلي (${summary.totalDays} ${summary.totalDays >= 3 && summary.totalDays <= 10 ? 'أيام' : 'يوم'})`
+                  : `▲ تفصيل يومي فعلي (${summary.totalDays} ${
+                      summary.totalDays >= 3 && summary.totalDays <= 10 ? 'أيام' : 'يوم'
+                    })`
                 : isEn
                 ? `▬ Estimated Period Split (${summary.totalDays} days)`
-                : `▬ توزيع تقديري للفترة (${summary.totalDays} ${summary.totalDays >= 3 && summary.totalDays <= 10 ? 'أيام' : 'يوم'})`}
+                : `▬ توزيع تقديري للفترة (${summary.totalDays} ${
+                    summary.totalDays >= 3 && summary.totalDays <= 10 ? 'أيام' : 'يوم'
+                  })`}
             </span>
           </div>
-          <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+          <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
             {isEn
               ? 'Monitor day-by-day performance, ROAS/CPA fluctuations, and ad fatigue signals across every creative and ad set'
               : 'متابعة الأداء يوم بيوم واكتشاف تقلبات الـ ROAS والـ CPA وإشارات إجهاد الإعلانات على مستوى كل إعلان ومجموعة'}
@@ -177,11 +183,11 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
         </div>
 
         {/* Uniform Mode Switcher */}
-        <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs self-start md:self-auto gap-1">
+        <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs sm:text-sm self-start md:self-auto gap-1 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setViewMode('daily')}
-            className={`h-9 px-3 rounded-lg font-bold transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer ${
               viewMode === 'daily'
                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                 : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
@@ -192,13 +198,15 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('ads')}
-            className={`h-9 px-3 rounded-lg font-bold transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer ${
               viewMode === 'ads'
                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                 : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
             }`}
           >
-            {isEn ? `Ad Breakdown (${adBreakdown.length})` : `تفصيل الإعلانات (${adBreakdown.length})`}
+            {isEn
+              ? `Ad Breakdown (${adBreakdown.length})`
+              : `تفصيل الإعلانات (${adBreakdown.length})`}
           </button>
         </div>
       </div>
@@ -207,7 +215,7 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
       {days.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5">
-            <span className="text-[11px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
+            <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
               {isEn ? 'Best Performing Day' : 'أفضل يوم أداءً ومبيعاً'}
             </span>
             {summary.bestDay ? (
@@ -220,12 +228,14 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                 </span>
               </div>
             ) : (
-              <span className="text-xs text-[#6B7280]">{isEn ? 'No data' : 'لا توجد بيانات'}</span>
+              <span className="text-xs text-[#6B7280]">
+                {isEn ? 'No data' : 'لا توجد بيانات'}
+              </span>
             )}
           </div>
 
           <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5">
-            <span className="text-[11px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
+            <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
               {isEn ? 'Lowest Efficiency / Highest CPA Day' : 'اليوم الأقل كفاءة / الأعلى تكلفة'}
             </span>
             {summary.worstDay ? (
@@ -240,17 +250,20 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                 </span>
               </div>
             ) : (
-              <span className="text-xs text-[#6B7280]">{isEn ? 'No data' : 'لا توجد بيانات'}</span>
+              <span className="text-xs text-[#6B7280]">
+                {isEn ? 'No data' : 'لا توجد بيانات'}
+              </span>
             )}
           </div>
 
           <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5">
-            <span className="text-[11px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
+            <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
               {isEn ? 'Average Daily Pacing' : 'متوسط الوتيرة اليومية (Daily Pacing)'}
             </span>
             <div className="mt-1 flex items-baseline justify-between gap-2">
               <span className="text-sm font-black text-[#111827] dark:text-[#F9FAFB] tabular-nums">
-                {summary.avgDailySpend.toLocaleString()} {currency}/{isEn ? 'day' : 'يوم'}
+                {summary.avgDailySpend.toLocaleString()} {currency}/
+                {isEn ? 'day' : 'يوم'}
               </span>
               <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
                 {isEn ? 'Rev' : 'دخل'} {summary.avgDailyRevenue.toLocaleString()} {currency}
@@ -259,25 +272,25 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           </div>
 
           <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5">
-            <span className="text-[11px] font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
+            <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF] block">
               {isEn ? 'Trajectory & Ad Fatigue Status' : 'حالة المسار وإجهاد الإعلانات'}
             </span>
-            <div className="mt-1 flex items-center gap-1.5 text-xs font-black">
+            <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-sm font-black">
               {summary.trendDirection === 'improving' && (
                 <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <TrendingUp className="w-3.5 h-3.5" />
+                  <TrendingUp className="w-4 h-4 shrink-0" />
                   {isEn ? '▲ Upward & Improving Trend' : '▲ مسار صاعد ومتحسن'}
                 </span>
               )}
               {summary.trendDirection === 'declining' && (
                 <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                  <TrendingDown className="w-3.5 h-3.5" />
+                  <TrendingDown className="w-4 h-4 shrink-0" />
                   {isEn ? '▼ Declining • Refresh Creatives' : '▼ تراجع يحتاج تدخل وتجديد'}
                 </span>
               )}
               {summary.trendDirection === 'stable' && (
                 <span className="text-[#111827] dark:text-[#F9FAFB] flex items-center gap-1">
-                  <Activity className="w-3.5 h-3.5" />
+                  <Activity className="w-4 h-4 shrink-0" />
                   {isEn ? '▬ Stable Performance' : '▬ أداء مستقر خلال الفترة'}
                 </span>
               )}
@@ -288,7 +301,7 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
 
       {/* Fatigue Alert Banner if detected */}
       {summary.fatigueAlert && (
-        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-200">
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-amber-800 dark:text-amber-200">
           <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed font-medium">{summary.fatigueAlert}</p>
         </div>
@@ -296,9 +309,9 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
 
       {/* Prompt notice if data is period-aggregated rather than exact daily */}
       {!summary.hasExactDailyData && days.length > 0 && (
-        <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 flex items-center gap-2.5 text-xs text-[#374151] dark:text-[#D1D5DB]">
-          <Sparkles className="w-4 h-4 text-[#111827] dark:text-[#F9FAFB] shrink-0" />
-          <span>
+        <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-[#374151] dark:text-[#D1D5DB]">
+          <Sparkles className="w-4 h-4 text-[#111827] dark:text-[#F9FAFB] shrink-0 mt-0.5" />
+          <span className="leading-relaxed">
             {isEn
               ? 'Current report is aggregated by date range; export platform CSVs with "Breakdown: By Day" to unlock 100% exact daily numbers per ad.'
               : 'التقرير الحالي مجمّع على مستوى الفترة الزمنية؛ عند تصدير ملفات المنصات بتفصيل يومي (Breakdown: By Day / اليوم)، ستظهر الأرقام الفعلية لكل يوم ولكل إعلان على حدة بدقة 100%.'}
@@ -306,10 +319,139 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
         </div>
       )}
 
-      {/* VIEW 1: DAY-BY-DAY EXPANDABLE TABLE */}
+      {/* VIEW 1: DAY-BY-DAY EXPANDABLE TABLE & MOBILE CARDS */}
       {viewMode === 'daily' && (
         <div className="space-y-3">
-          <div className="overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+          {/* Mobile Cards (md:hidden) */}
+          <div className="md:hidden space-y-3">
+            {visibleDays.length === 0 ? (
+              <div className="py-8 text-center text-sm text-[#6B7280] rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937]">
+                {isEn
+                  ? 'No daily breakdown data available.'
+                  : 'لا توجد بيانات يومية متاحة للعرض.'}
+              </div>
+            ) : (
+              visibleDays.map((day) => {
+                const isExpanded = Boolean(expandedDates[day.date]);
+                const isBullishRoas = day.roas >= 3.0;
+                const isWatchRoas = day.roas >= 1.5 && day.roas < 3.0;
+                return (
+                  <div
+                    key={day.date}
+                    className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-3.5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleDateExpand(day.date)}
+                        className="inline-flex items-center gap-1.5 font-mono text-sm font-black text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-[#6B7280] shrink-0" />
+                        )}
+                        <span>{day.date}</span>
+                      </button>
+
+                      <span
+                        className={`text-sm font-black tabular-nums ${
+                          isBullishRoas
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : isWatchRoas
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {isBullishRoas ? '▲' : isWatchRoas ? '▬' : '▼'} {day.roas}x ROAS
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {day.platforms.map((p) => (
+                        <BrandBadge
+                          key={p}
+                          platform={p}
+                          label={shortPlatformLabels[p] || p}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Spend' : 'المصروف'}
+                        </span>
+                        <span className="font-black text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {day.spend.toLocaleString()} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Revenue' : 'المبيعات'}
+                        </span>
+                        <span className="font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {day.revenue.toLocaleString()} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">CPA</span>
+                        <span className="font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {day.cpa} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Orders • CTR' : 'الطلبات • CTR'}
+                        </span>
+                        <span className="font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {day.purchases} • {day.ctr}%
+                        </span>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="space-y-2 pt-1 border-t border-[#E5E7EB] dark:border-[#1F2937]">
+                        <p className="text-xs font-black text-[#111827] dark:text-[#F9FAFB]">
+                          {isEn
+                            ? `Ads on ${day.date} (${day.items.length})`
+                            : `إعلانات يوم ${day.date} (${day.items.length})`}
+                        </p>
+                        {day.items.map((item) => (
+                          <div
+                            key={item.id}
+                            className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] p-2.5 space-y-1 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-bold text-[#111827] dark:text-[#F9FAFB]">
+                                {item.adName || item.campaignName}
+                              </span>
+                              <BrandBadge
+                                platform={item.platform}
+                                label={shortPlatformLabels[item.platform]}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-[#6B7280] dark:text-[#9CA3AF] tabular-nums">
+                              <span>
+                                {isEn ? 'Spend' : 'صرف'}: {item.spend.toLocaleString()} {currency}
+                              </span>
+                              <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                {item.revenue.toLocaleString()} {currency} ({item.roas}x)
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table (hidden md:block) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
             <table className={`w-full ${isEn ? 'text-left' : 'text-right'} text-xs`}>
               <thead className="bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#6B7280] dark:text-[#9CA3AF] font-bold border-b border-[#E5E7EB] dark:border-[#1F2937]">
                 <tr>
@@ -328,7 +470,9 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                 {visibleDays.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-8 text-center text-[#6B7280]">
-                      {isEn ? 'No daily breakdown data available.' : 'لا توجد بيانات يومية متاحة للعرض.'}
+                      {isEn
+                        ? 'No daily breakdown data available.'
+                        : 'لا توجد بيانات يومية متاحة للعرض.'}
                     </td>
                   </tr>
                 ) : (
@@ -343,7 +487,11 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                             <button
                               type="button"
                               aria-expanded={isExpanded}
-                              aria-label={isEn ? `Expand ads for ${day.date}` : `عرض تفاصيل إعلانات يوم ${day.date}`}
+                              aria-label={
+                                isEn
+                                  ? `Expand ads for ${day.date}`
+                                  : `عرض تفاصيل إعلانات يوم ${day.date}`
+                              }
                               onClick={() => toggleDateExpand(day.date)}
                               className="inline-flex items-center gap-1.5 font-mono font-bold text-[#111827] dark:text-[#F9FAFB] hover:opacity-75 cursor-pointer"
                             >
@@ -388,24 +536,27 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                               >
                                 {isBullishRoas ? '▲' : isWatchRoas ? '▬' : '▼'} {day.roas}x
                               </span>
-                              {day.roasChangePercent !== null && day.roasChangePercent !== 0 && (
-                                <span
-                                  className={`text-[10px] font-bold ${
-                                    day.roasChangePercent > 0
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-rose-600 dark:text-rose-400'
-                                  }`}
-                                >
-                                  ({day.roasChangePercent > 0 ? '+' : ''}
-                                  {day.roasChangePercent}%)
-                                </span>
-                              )}
+                              {day.roasChangePercent !== null &&
+                                day.roasChangePercent !== 0 && (
+                                  <span
+                                    className={`text-[11px] font-bold ${
+                                      day.roasChangePercent > 0
+                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                        : 'text-rose-600 dark:text-rose-400'
+                                    }`}
+                                  >
+                                    ({day.roasChangePercent > 0 ? '+' : ''}
+                                    {day.roasChangePercent}%)
+                                  </span>
+                                )}
                             </div>
                           </td>
                           <td className="py-2.5 px-3 font-semibold whitespace-nowrap tabular-nums">
                             {day.cpa} {currency}
                           </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums">{day.purchases}</td>
+                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums">
+                            {day.purchases}
+                          </td>
                           <td className="py-2.5 px-3 text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap tabular-nums">
                             {day.ctr}%
                           </td>
@@ -414,28 +565,45 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                         {/* Nested expanded ad-level rows */}
                         {isExpanded && (
                           <tr className="bg-[#F9FAFB] dark:bg-[#0B0F17]">
-                            <td colSpan={9} className="p-3.5 border-t border-[#E5E7EB] dark:border-[#1F2937]">
+                            <td
+                              colSpan={9}
+                              className="p-3.5 border-t border-[#E5E7EB] dark:border-[#1F2937]"
+                            >
                               <div className="space-y-2.5">
-                                <div className="flex items-center justify-between text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+                                <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF]">
                                   <span className="font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-1.5">
                                     <Layers className="w-3.5 h-3.5" />
                                     {isEn
-                                      ? `Ads & Ad Sets breakdown on ${day.date}${day.isEstimated ? ' (Estimated)' : ''}`
-                                      : `تفاصيل الإعلانات والمجموعات في يوم ${day.date}${day.isEstimated ? ' (توزيع تقديري)' : ''}`}
+                                      ? `Ads & Ad Sets breakdown on ${day.date}${
+                                          day.isEstimated ? ' (Estimated)' : ''
+                                        }`
+                                      : `تفاصيل الإعلانات والمجموعات في يوم ${day.date}${
+                                          day.isEstimated ? ' (توزيع تقديري)' : ''
+                                        }`}
                                   </span>
                                   <span className="font-bold">
                                     {day.items.length} {isEn ? 'records' : 'سجل'}
                                   </span>
                                 </div>
                                 <div className="overflow-x-auto rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
-                                  <table className={`w-full ${isEn ? 'text-left' : 'text-right'} text-[11px]`}>
+                                  <table
+                                    className={`w-full ${
+                                      isEn ? 'text-left' : 'text-right'
+                                    } text-xs`}
+                                  >
                                     <thead className="bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#6B7280] dark:text-[#9CA3AF] font-bold">
                                       <tr>
-                                        <th className="p-2.5">{isEn ? 'Ad / Campaign' : 'الإعلان / الحملة'}</th>
-                                        <th className="p-2.5">{isEn ? 'Ad Set' : 'المجموعة الإعلانية'}</th>
+                                        <th className="p-2.5">
+                                          {isEn ? 'Ad / Campaign' : 'الإعلان / الحملة'}
+                                        </th>
+                                        <th className="p-2.5">
+                                          {isEn ? 'Ad Set' : 'المجموعة الإعلانية'}
+                                        </th>
                                         <th className="p-2.5">{isEn ? 'Channel' : 'المنصة'}</th>
                                         <th className="p-2.5">{isEn ? 'Spend' : 'المصروف'}</th>
-                                        <th className="p-2.5">{isEn ? 'Revenue' : 'المبيعات'}</th>
+                                        <th className="p-2.5">
+                                          {isEn ? 'Revenue' : 'المبيعات'}
+                                        </th>
                                         <th className="p-2.5">ROAS</th>
                                         <th className="p-2.5">CPA</th>
                                         <th className="p-2.5">{isEn ? 'Orders' : 'الطلبات'}</th>
@@ -444,11 +612,16 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                                     </thead>
                                     <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#1F2937] text-[#111827] dark:text-[#F9FAFB]">
                                       {day.items.map((item) => (
-                                        <tr key={item.id} className="hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/60">
+                                        <tr
+                                          key={item.id}
+                                          className="hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/60"
+                                        >
                                           <td className="p-2.5 font-bold max-w-[220px]">
-                                            <div className="truncate">{item.adName || item.campaignName}</div>
+                                            <div className="truncate">
+                                              {item.adName || item.campaignName}
+                                            </div>
                                             {item.adName && item.campaignName && (
-                                              <span className="text-[10px] text-[#6B7280] truncate block">
+                                              <span className="text-[11px] text-[#6B7280] truncate block">
                                                 {item.campaignName}
                                               </span>
                                             )}
@@ -468,11 +641,15 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                                           <td className="p-2.5 text-emerald-600 dark:text-emerald-400 font-bold whitespace-nowrap tabular-nums">
                                             {item.revenue.toLocaleString()} {currency}
                                           </td>
-                                          <td className="p-2.5 font-black whitespace-nowrap tabular-nums">{item.roas}x</td>
+                                          <td className="p-2.5 font-black whitespace-nowrap tabular-nums">
+                                            {item.roas}x
+                                          </td>
                                           <td className="p-2.5 whitespace-nowrap tabular-nums">
                                             {item.cpa} {currency}
                                           </td>
-                                          <td className="p-2.5 whitespace-nowrap tabular-nums">{item.purchases}</td>
+                                          <td className="p-2.5 whitespace-nowrap tabular-nums">
+                                            {item.purchases}
+                                          </td>
                                           <td className="p-2.5 text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap tabular-nums">
                                             {item.ctr}%
                                           </td>
@@ -494,16 +671,18 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           </div>
 
           {totalDayPages > 1 && (
-            <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
               <span className="font-semibold">
-                {isEn ? `Page ${dayPage} of ${totalDayPages}` : `الصفحة ${dayPage} من ${totalDayPages}`}
+                {isEn
+                  ? `Page ${dayPage} of ${totalDayPages}`
+                  : `الصفحة ${dayPage} من ${totalDayPages}`}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setDayPage((p) => Math.max(1, p - 1))}
                   disabled={dayPage === 1}
-                  className="h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
+                  className="h-10 px-3.5 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
                 >
                   {isEn ? 'Previous' : 'السابق'}
                 </button>
@@ -511,7 +690,7 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                   type="button"
                   onClick={() => setDayPage((p) => Math.min(totalDayPages, p + 1))}
                   disabled={dayPage === totalDayPages}
-                  className="h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
+                  className="h-10 px-3.5 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
                 >
                   {isEn ? 'Next' : 'التالي'}
                 </button>
@@ -525,9 +704,11 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
       {viewMode === 'ads' && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative">
+            <div className="relative w-full sm:w-80">
               <Search
-                className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-2.5`}
+                className={`w-4 h-4 text-[#6B7280] absolute ${
+                  isEn ? 'left-3' : 'right-3'
+                } top-3`}
               />
               <input
                 type="text"
@@ -541,24 +722,110 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                   setAdSearch(e.target.value);
                   setAdPage(1);
                 }}
-                className={`h-9 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs rounded-xl ${
+                className={`h-10 w-full bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm rounded-xl ${
                   isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-                } w-64 sm:w-80 focus:outline-none placeholder:text-[#9CA3AF]`}
+                } focus:outline-none placeholder:text-[#9CA3AF]`}
               />
             </div>
-            <span className="text-xs font-semibold text-[#6B7280] dark:text-[#9CA3AF]">
+            <span className="text-xs sm:text-sm font-semibold text-[#6B7280] dark:text-[#9CA3AF]">
               {isEn
                 ? `Showing ${filteredAds.length} ads / ad sets`
                 : `عرض ${filteredAds.length} إعلان / مجموعة`}
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+          {/* Mobile Cards for Ads (md:hidden) */}
+          <div className="md:hidden space-y-3">
+            {visibleAds.length === 0 ? (
+              <div className="py-8 text-center text-sm text-[#6B7280] rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937]">
+                {isEn ? 'No matching ads found.' : 'لا توجد إعلانات مطابقة.'}
+              </div>
+            ) : (
+              visibleAds.map((ad) => {
+                const isBullishRoas = ad.roas >= 3.0;
+                const isWatchRoas = ad.roas >= 1.5 && ad.roas < 3.0;
+                return (
+                  <div
+                    key={ad.key}
+                    className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB] dark:bg-[#0B0F17] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#111827] dark:text-[#F9FAFB] break-words">
+                          {ad.adName}
+                        </p>
+                        <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">
+                          {ad.campaignName}
+                        </p>
+                      </div>
+                      <BrandBadge
+                        platform={ad.platform}
+                        label={shortPlatformLabels[ad.platform] || ad.platform}
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`text-sm font-black tabular-nums ${
+                          isBullishRoas
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : isWatchRoas
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {isBullishRoas ? '▲' : isWatchRoas ? '▬' : '▼'} {ad.roas}x ROAS
+                      </span>
+                      {getFatigueBadge(ad.fatigueSignal)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Spend' : 'المصروف'}
+                        </span>
+                        <span className="font-black text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {ad.spend.toLocaleString()} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Revenue' : 'المبيعات'}
+                        </span>
+                        <span className="font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {ad.revenue.toLocaleString()} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">CPA</span>
+                        <span className="font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {ad.cpa} {currency}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-[#111827] p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                        <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                          {isEn ? 'Days • CTR' : 'أيام • CTR'}
+                        </span>
+                        <span className="font-bold text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                          {ad.daysActive} {isEn ? 'd' : 'ي'} • {ad.ctr}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table for Ads (hidden md:block) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
             <table className={`w-full ${isEn ? 'text-left' : 'text-right'} text-xs`}>
               <thead className="bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#6B7280] dark:text-[#9CA3AF] font-bold border-b border-[#E5E7EB] dark:border-[#1F2937]">
                 <tr>
                   <th className="py-3 px-3">{isEn ? 'Ad Name' : 'الإعلان (Ad Name)'}</th>
-                  <th className="py-3 px-3">{isEn ? 'Ad Set / Campaign' : 'المجموعة / الحملة'}</th>
+                  <th className="py-3 px-3">
+                    {isEn ? 'Ad Set / Campaign' : 'المجموعة / الحملة'}
+                  </th>
                   <th className="py-3 px-3">{isEn ? 'Channel' : 'المنصة'}</th>
                   <th className="py-3 px-3">{isEn ? 'Active Days' : 'أيام النشاط'}</th>
                   <th className="py-3 px-3">{isEn ? 'Spend' : 'المصروف'}</th>
@@ -583,21 +850,32 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                     const isBullishRoas = ad.roas >= 3.0;
                     const isWatchRoas = ad.roas >= 1.5 && ad.roas < 3.0;
                     return (
-                      <tr key={ad.key} className="hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/70 transition-colors">
+                      <tr
+                        key={ad.key}
+                        className="hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/70 transition-colors"
+                      >
                         <td className="py-2.5 px-3 font-bold max-w-[200px]">
                           <div className="truncate" title={ad.adName}>
                             {ad.adName}
                           </div>
-                          <span className="text-[10px] text-[#6B7280] font-mono">
-                            {ad.firstDate === ad.lastDate ? ad.firstDate : `${ad.firstDate} ↔ ${ad.lastDate}`}
+                          <span className="text-[11px] text-[#6B7280] font-mono">
+                            {ad.firstDate === ad.lastDate
+                              ? ad.firstDate
+                              : `${ad.firstDate} ↔ ${ad.lastDate}`}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 max-w-[200px]">
-                          <div className="truncate text-[#374151] dark:text-[#D1D5DB]" title={ad.campaignName}>
+                          <div
+                            className="truncate text-[#374151] dark:text-[#D1D5DB]"
+                            title={ad.campaignName}
+                          >
                             {ad.campaignName}
                           </div>
                           {ad.adSetName && (
-                            <span className="text-[10px] text-[#6B7280] dark:text-[#9CA3AF] truncate block" title={ad.adSetName}>
+                            <span
+                              className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate block"
+                              title={ad.adSetName}
+                            >
                               {ad.adSetName}
                             </span>
                           )}
@@ -648,16 +926,18 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           </div>
 
           {totalAdPages > 1 && (
-            <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
               <span className="font-semibold">
-                {isEn ? `Page ${adPage} of ${totalAdPages}` : `الصفحة ${adPage} من ${totalAdPages}`}
+                {isEn
+                  ? `Page ${adPage} of ${totalAdPages}`
+                  : `الصفحة ${adPage} من ${totalAdPages}`}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setAdPage((p) => Math.max(1, p - 1))}
                   disabled={adPage === 1}
-                  className="h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
+                  className="h-10 px-3.5 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
                 >
                   {isEn ? 'Previous' : 'السابق'}
                 </button>
@@ -665,7 +945,7 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
                   type="button"
                   onClick={() => setAdPage((p) => Math.min(totalAdPages, p + 1))}
                   disabled={adPage === totalAdPages}
-                  className="h-9 px-3 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
+                  className="h-10 px-3.5 rounded-xl font-bold border border-[#D1D5DB] dark:border-[#374151] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] disabled:opacity-40 cursor-pointer"
                 >
                   {isEn ? 'Next' : 'التالي'}
                 </button>
