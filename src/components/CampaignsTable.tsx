@@ -59,7 +59,7 @@ interface HierarchySectionCardProps {
 
 function TableBrandBadge({ platform, label }: { platform: AdPlatform; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap">
       {platform === 'snapchat' && (
         <span className="w-2.5 h-2.5 rounded-xs bg-[#FFFC00] border border-black/20 shrink-0" />
       )}
@@ -243,7 +243,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
           {/* Active Parent Filter Badge */}
           {activeFilterLabel && onClearFilter && (
-            <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-[11px] font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
+            <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
               <span>{activeFilterLabel}</span>
               <button
                 type="button"
@@ -262,25 +262,25 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               <button
                 type="button"
                 onClick={() => setMetricView('financial')}
-                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   metricView === 'financial'
                     ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF]'
                 }`}
               >
-                <DollarSign className="w-3 h-3" />
+                <DollarSign className="w-3.5 h-3.5" />
                 <span>{isEn ? 'Financials' : 'الأداء المالي'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setMetricView('funnel')}
-                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   metricView === 'funnel'
                     ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF]'
                 }`}
               >
-                <Funnel className="w-3 h-3" />
+                <Funnel className="w-3.5 h-3.5" />
                 <span>{isEn ? 'Conversion Funnel' : 'قمع التحويل (Funnel)'}</span>
               </button>
             </div>
@@ -291,7 +291,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
             <button
               type="button"
               onClick={() => setHideZeroSpend((v) => !v)}
-              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                 hideZeroSpend
                   ? 'bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#374151] dark:text-[#D1D5DB] border-[#D1D5DB] dark:border-[#374151]'
                   : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
@@ -313,7 +313,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
         {/* Search, Tier Filter & Export (All Uniform h-9) */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative flex-1 sm:flex-initial">
             <Search
               className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-2.5`}
             />
@@ -339,7 +339,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               }}
               className={`h-9 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs rounded-xl ${
                 isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-              } w-44 sm:w-52 focus:outline-none placeholder:text-[#9CA3AF]`}
+              } w-full sm:w-52 focus:outline-none placeholder:text-[#9CA3AF]`}
             />
           </div>
 
@@ -383,8 +383,182 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
+      {/* Mobile Cards (< md) for Comfortable Reading Without Horizontal Cramping */}
+      <div className="space-y-3 md:hidden">
+        {paginatedRows.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[#6B7280] rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB]/75 dark:bg-[#0B0F17]/75 backdrop-blur-md">
+            {isEn ? 'No matching items at this level.' : 'لا توجد عناصر مطابقة في هذا المستوى.'}
+          </div>
+        ) : (
+          paginatedRows.map((r) => {
+            const tierInfo = getPerformanceTier(r.roas, r.cpa, avgCpa);
+            const isSelectedCampaign =
+              level === 'campaign' && selectedCampaignFilter === r.campaignName;
+            const isSelectedAdGroup =
+              level === 'adGroup' && selectedAdGroupFilter === (r.adSetName || r.primaryName);
+            const isBullishRoas = r.roas >= 3.0;
+            const isWatchRoas = r.roas >= 1.5 && r.roas < 3.0;
+
+            return (
+              <div
+                key={r.key}
+                className={`rounded-2xl border p-3.5 space-y-3 text-xs backdrop-blur-md transition-colors ${
+                  isSelectedCampaign || isSelectedAdGroup
+                    ? 'bg-[#F3F4F6]/90 dark:bg-[#1F2937]/90 border-[#111827] dark:border-[#F9FAFB]'
+                    : 'bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 border-[#E5E7EB] dark:border-[#1F2937]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="font-black text-sm text-[#111827] dark:text-[#F9FAFB] break-words">
+                      {r.primaryName}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <TableBrandBadge
+                        platform={r.platform}
+                        label={platformNames[r.platform] || r.platform}
+                      />
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${tierInfo.badgeColor}`}
+                      >
+                        {isEn ? tierInfo.labelEn || tierInfo.labelAr : tierInfo.labelAr}
+                      </span>
+                    </div>
+                  </div>
+
+                  {level === 'campaign' && onSelectCampaign && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectCampaign(r.campaignName)}
+                      className={`h-8 px-2.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+                        isSelectedCampaign
+                          ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                          : 'bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151]'
+                      }`}
+                    >
+                      {isSelectedCampaign
+                        ? isEn
+                          ? 'Selected ✓'
+                          : 'محددة ✓'
+                        : isEn
+                        ? 'Filter ↓'
+                        : 'تصفية ↓'}
+                    </button>
+                  )}
+
+                  {level === 'adGroup' && onSelectAdGroup && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectAdGroup(r.adSetName || r.primaryName)}
+                      className={`h-8 px-2.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+                        isSelectedAdGroup
+                          ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
+                          : 'bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151]'
+                      }`}
+                    >
+                      {isSelectedAdGroup
+                        ? isEn
+                          ? 'Selected ✓'
+                          : 'محددة ✓'
+                        : isEn
+                        ? 'Filter ↓'
+                        : 'تصفية ↓'}
+                    </button>
+                  )}
+                </div>
+
+                {metricView === 'financial' ? (
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1F2937] tabular-nums">
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Spend' : 'المصروف'}
+                      </span>
+                      <span className="font-black text-sm text-[#111827] dark:text-[#F9FAFB]">
+                        {r.spend.toLocaleString()} {currency}
+                      </span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Revenue' : 'المبيعات'}
+                      </span>
+                      <span className="font-black text-sm text-emerald-600 dark:text-emerald-400">
+                        {r.revenue.toLocaleString()} {currency}
+                      </span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">ROAS</span>
+                      <span
+                        className={`font-black text-sm ${
+                          isBullishRoas
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : isWatchRoas
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {isBullishRoas ? '▲' : isWatchRoas ? '▬' : '▼'} {r.roas}x
+                      </span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        CPA / {isEn ? 'Orders' : 'الطلبات'}
+                      </span>
+                      <span className="font-black text-sm text-[#111827] dark:text-[#F9FAFB]">
+                        {r.cpa} {currency} • {r.purchases}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#1F2937] tabular-nums">
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Page Views' : 'زيارات الصفحة'}
+                      </span>
+                      <span className="font-black text-sm">{r.pageViews.toLocaleString()}</span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Add to Cart' : 'إضافة للسلة'}
+                      </span>
+                      <span className="font-black text-sm">{r.addToCart.toLocaleString()}</span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Checkouts' : 'بدء الدفع'}
+                      </span>
+                      <span className="font-black text-sm text-amber-600 dark:text-amber-400">
+                        {r.checkoutsInitiated.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="bg-white/90 dark:bg-[#111827]/90 rounded-xl p-2.5 border border-[#E5E7EB] dark:border-[#1F2937]">
+                      <span className="text-[#6B7280] dark:text-[#9CA3AF] block">
+                        {isEn ? 'Purchases' : 'الشراء'}
+                      </span>
+                      <span className="font-black text-sm text-emerald-600 dark:text-emerald-400">
+                        {r.purchases} ({r.roas}x)
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between text-xs text-[#6B7280] dark:text-[#9CA3AF] pt-1">
+                  <span>
+                    {r.startDate && r.endDate && r.startDate !== r.endDate
+                      ? `${r.startDate} ↔ ${r.endDate}`
+                      : r.startDate}
+                  </span>
+                  <span className="tabular-nums">
+                    {r.impressions.toLocaleString()} {isEn ? 'impr.' : 'ظهور'} • {r.clicks.toLocaleString()} {isEn ? 'clicks' : 'نقرة'}
+                  </span>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (md+) */}
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827]">
         <table className={`w-full ${isEn ? 'text-left' : 'text-right'} text-xs`}>
           <thead className="bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#6B7280] dark:text-[#9CA3AF] font-bold border-b border-[#E5E7EB] dark:border-[#1F2937]">
             <tr>
@@ -588,7 +762,6 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         : 'hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/70'
                     }`}
                   >
-                    {/* 1. Primary Name + Date Range */}
                     <td className="py-3 px-3 font-bold max-w-[240px]">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate" title={r.primaryName}>
@@ -603,7 +776,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                                 ? 'Filter ad sets and ads under this campaign'
                                 : 'تصفية المجموعات والإعلانات التابعة لهذه الحملة'
                             }
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
+                            className={`text-xs px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
                               isSelectedCampaign
                                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
                                 : 'bg-[#F3F4F6] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB]'
@@ -627,7 +800,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                                 ? 'Filter ads under this ad set'
                                 : 'تصفية الإعلانات التابعة لهذه المجموعة'
                             }
-                            className={`text-[10px] px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
+                            className={`text-xs px-2 py-0.5 rounded-md font-bold shrink-0 cursor-pointer transition-colors ${
                               isSelectedAdGroup
                                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]'
                                 : 'bg-[#F3F4F6] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#111827] dark:text-[#F9FAFB]'
@@ -643,30 +816,28 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                           </button>
                         )}
                       </div>
-                      <span className="text-[10px] text-[#6B7280] dark:text-[#9CA3AF] block font-mono mt-0.5">
+                      <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] block font-mono mt-0.5">
                         {r.startDate && r.endDate && r.startDate !== r.endDate
                           ? `${r.startDate} ↔ ${r.endDate}`
                           : r.startDate}
                       </span>
                     </td>
 
-                    {/* 2. Dedicated ID or Campaign Type */}
                     <td className="py-3 px-3 whitespace-nowrap">
                       {level === 'campaign' ? (
-                        <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB]">
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB]">
                           {r.campaignType || (isEn ? 'Standard' : 'قياسي')}
                         </span>
                       ) : (
                         <span
                           dir="ltr"
-                          className="font-mono text-[11px] px-2 py-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] select-all"
+                          className="font-mono text-xs px-2 py-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] select-all"
                         >
                           {r.entityId || '—'}
                         </span>
                       )}
                     </td>
 
-                    {/* 3. Parent Context for Ad Group / Ad */}
                     {level !== 'campaign' && (
                       <td className="py-3 px-3 text-[#6B7280] dark:text-[#9CA3AF] max-w-[200px]">
                         {level === 'adGroup' ? (
@@ -682,7 +853,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                               {r.adSetName || r.campaignName}
                             </div>
                             {r.adSetName && (
-                              <span className="text-[10px] text-[#6B7280] truncate block" title={r.campaignName}>
+                              <span className="text-xs text-[#6B7280] truncate block" title={r.campaignName}>
                                 {r.campaignName}
                               </span>
                             )}
@@ -691,7 +862,6 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                       </td>
                     )}
 
-                    {/* 4. Platform with Authentic Brand Dot */}
                     <td className="py-3 px-3 whitespace-nowrap">
                       <TableBrandBadge
                         platform={r.platform}
@@ -699,7 +869,6 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                       />
                     </td>
 
-                    {/* 5. Spend */}
                     <td className="py-3 px-3 font-bold whitespace-nowrap tabular-nums">
                       {r.spend.toLocaleString()} {currency}
                     </td>
@@ -732,7 +901,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                           <div>
                             {r.impressions.toLocaleString()} {isEn ? 'impr.' : 'ظهور'}
                           </div>
-                          <span className="text-[10px] text-[#6B7280]">
+                          <span className="text-xs text-[#6B7280]">
                             {r.clicks.toLocaleString()} {isEn ? 'clicks' : 'نقرة'} ({r.ctr}%)
                           </span>
                         </td>
@@ -744,7 +913,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums">
                           <div className="font-bold">{r.clicks.toLocaleString()}</div>
-                          <span className="text-[10px] text-[#6B7280]">CTR {r.ctr}%</span>
+                          <span className="text-xs text-[#6B7280]">CTR {r.ctr}%</span>
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums font-semibold">
                           {r.pageViews.toLocaleString()}
@@ -752,7 +921,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums">
                           <div className="font-bold">{r.addToCart.toLocaleString()}</div>
                           {r.costPerAddToCart > 0 && (
-                            <span className="text-[10px] text-[#6B7280]">
+                            <span className="text-xs text-[#6B7280]">
                               {r.costPerAddToCart} {currency}
                             </span>
                           )}
@@ -760,7 +929,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                         <td className="py-3 px-3 whitespace-nowrap tabular-nums text-amber-600 dark:text-amber-400">
                           <div className="font-bold">{r.checkoutsInitiated.toLocaleString()}</div>
                           {r.costPerCheckout > 0 && (
-                            <span className="text-[10px] text-[#6B7280]">
+                            <span className="text-xs text-[#6B7280]">
                               {r.costPerCheckout} {currency}
                             </span>
                           )}
@@ -770,7 +939,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                             {r.purchases} {isEn ? 'orders' : 'طلب'} ({r.roas}x)
                           </div>
                           {r.checkoutToPurchaseRate > 0 && (
-                            <span className="text-[10px] text-[#6B7280]">
+                            <span className="text-xs text-[#6B7280]">
                               {isEn ? 'Checkout Conv:' : 'إتمام الدفع:'} {r.checkoutToPurchaseRate}%
                             </span>
                           )}
@@ -780,7 +949,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
                     <td className="py-3 px-3 text-center whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${tierInfo.badgeColor}`}
+                        className={`px-2 py-0.5 rounded-lg text-xs font-bold border ${tierInfo.badgeColor}`}
                       >
                         {isEn ? tierInfo.labelEn || tierInfo.labelAr : tierInfo.labelAr}
                       </span>
