@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   CalendarDays,
   ChevronDown,
@@ -10,6 +10,8 @@ import {
   Layers,
   Activity,
   Search,
+  Filter,
+  Check,
 } from 'lucide-react';
 import type {
   DailyBreakdownItem,
@@ -27,6 +29,14 @@ interface DailyAdBreakdownProps {
   currency: string;
 }
 
+type FatigueFilterValue = 'all' | AdBreakdownItem['fatigueSignal'];
+
+interface FatigueOption {
+  value: FatigueFilterValue;
+  label: string;
+  toneClass: string;
+}
+
 const SHORT_PLATFORM_LABEL_AR: Record<AdPlatform, string> = {
   snapchat: 'سناب شات',
   tiktok: 'تيك توك',
@@ -42,6 +52,88 @@ const SHORT_PLATFORM_LABEL_EN: Record<AdPlatform, string> = {
   google: 'Google',
   other: 'Other',
 };
+
+function GlassFatigueDropdown({
+  value,
+  onChange,
+  options,
+}: {
+  value: FatigueFilterValue;
+  onChange: (next: FatigueFilterValue) => void;
+  options: FatigueOption[];
+}) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [open]);
+
+  const currentOption = options.find((o) => o.value === value) || options[0];
+
+  return (
+    <div ref={dropdownRef} className="relative w-full sm:w-52 shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
+      >
+        <span className="inline-flex items-center gap-2 truncate">
+          <Filter className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
+          <span className="truncate">{currentOption?.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute z-50 mt-1.5 w-full min-w-[215px] rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-2xl p-1.5 space-y-1"
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl text-start flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] font-black'
+                    : `${opt.toneClass} hover:bg-black/5 dark:hover:bg-white/10 font-bold`
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function BrandBadge({ platform, label }: { platform: AdPlatform; label: string }) {
   return (
@@ -78,10 +170,37 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
   const [dayPage, setDayPage] = useState(1);
   const [adPage, setAdPage] = useState(1);
   const [adSearch, setAdSearch] = useState('');
+  const [fatigueFilter, setFatigueFilter] = useState<FatigueFilterValue>('all');
   const pageSize = 10;
 
   const shortPlatformLabels = isEn ? SHORT_PLATFORM_LABEL_EN : SHORT_PLATFORM_LABEL_AR;
   const fullPlatformNames = isEn ? PLATFORM_NAMES_EN : PLATFORM_NAMES_AR;
+
+  const fatigueOptions: FatigueOption[] = useMemo(
+    () => [
+      {
+        value: 'all',
+        label: isEn ? 'All Signals' : 'كل الإشارات',
+        toneClass: 'text-[#111827] dark:text-[#F9FAFB]',
+      },
+      {
+        value: 'healthy',
+        label: isEn ? '▲ Healthy & Stable' : '▲ سليم ومستقر',
+        toneClass: 'text-emerald-700 dark:text-emerald-400',
+      },
+      {
+        value: 'watch',
+        label: isEn ? '▬ Watch Closely' : '▬ تحت المراقبة',
+        toneClass: 'text-amber-700 dark:text-amber-400',
+      },
+      {
+        value: 'fatigued',
+        label: isEn ? '▼ Fatigued / Declining' : '▼ إجهاد / تراجع',
+        toneClass: 'text-rose-700 dark:text-rose-400',
+      },
+    ],
+    [isEn]
+  );
 
   useEffect(() => {
     setDayPage(1);
@@ -102,14 +221,18 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
 
   const filteredAds = useMemo(() => {
     const q = adSearch.trim().toLowerCase();
-    if (!q) return adBreakdown;
-    return adBreakdown.filter(
-      (a) =>
+    return adBreakdown.filter((a) => {
+      if (fatigueFilter !== 'all' && a.fatigueSignal !== fatigueFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         a.adName.toLowerCase().includes(q) ||
         (a.adSetName && a.adSetName.toLowerCase().includes(q)) ||
         a.campaignName.toLowerCase().includes(q)
-    );
-  }, [adBreakdown, adSearch]);
+      );
+    });
+  }, [adBreakdown, adSearch, fatigueFilter]);
 
   const totalAdPages = Math.ceil(filteredAds.length / pageSize) || 1;
   const visibleAds = filteredAds.slice((adPage - 1) * pageSize, adPage * pageSize);
@@ -703,31 +826,43 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
       {/* VIEW 2: AD & AD SET LEVEL BREAKDOWN */}
       {viewMode === 'ads' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative w-full sm:w-80">
-              <Search
-                className={`w-4 h-4 text-[#6B7280] absolute ${
-                  isEn ? 'left-3' : 'right-3'
-                } top-3`}
-              />
-              <input
-                type="text"
-                placeholder={
-                  isEn
-                    ? 'Search by ad, ad set, or campaign...'
-                    : 'ابحث باسم الإعلان أو المجموعة أو الحملة...'
-                }
-                value={adSearch}
-                onChange={(e) => {
-                  setAdSearch(e.target.value);
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+              <div className="relative w-full sm:w-80">
+                <Search
+                  className={`w-4 h-4 text-[#6B7280] absolute ${
+                    isEn ? 'left-3' : 'right-3'
+                  } top-1/2 -translate-y-1/2 pointer-events-none`}
+                />
+                <input
+                  type="text"
+                  placeholder={
+                    isEn
+                      ? 'Search by ad, ad set, or campaign...'
+                      : 'ابحث باسم الإعلان أو المجموعة أو الحملة...'
+                  }
+                  value={adSearch}
+                  onChange={(e) => {
+                    setAdSearch(e.target.value);
+                    setAdPage(1);
+                  }}
+                  className={`h-10 w-full bg-white/80 dark:bg-[#1F2937]/80 backdrop-blur-md border border-[#D1D5DB]/80 dark:border-white/15 text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm rounded-xl ${
+                    isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
+                  } focus:outline-none placeholder:text-[#9CA3AF]`}
+                />
+              </div>
+
+              <GlassFatigueDropdown
+                value={fatigueFilter}
+                onChange={(next) => {
+                  setFatigueFilter(next);
                   setAdPage(1);
                 }}
-                className={`h-10 w-full bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm rounded-xl ${
-                  isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-                } focus:outline-none placeholder:text-[#9CA3AF]`}
+                options={fatigueOptions}
               />
             </div>
-            <span className="text-xs sm:text-sm font-semibold text-[#6B7280] dark:text-[#9CA3AF]">
+
+            <span className="text-xs sm:text-sm font-semibold text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">
               {isEn
                 ? `Showing ${filteredAds.length} ads / ad sets`
                 : `عرض ${filteredAds.length} إعلان / مجموعة`}
