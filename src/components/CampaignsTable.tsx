@@ -101,9 +101,9 @@ function GlassTierDropdown({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
+        className="h-10 w-full flex items-center justify-between gap-2 px-3 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
       >
-        <span className="inline-flex items-center gap-2 truncate">
+        <span className="inline-flex items-center gap-1.5 truncate">
           <Filter className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
           <span className="truncate">{currentOption?.label}</span>
         </span>
@@ -350,28 +350,28 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-4 shadow-xs">
-      {/* Section Header & Organized Filter Rows */}
-      <div className="space-y-3 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-4">
-        {/* Row 1: Title + Active Filter + View Mode + Paused Toggle */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-2.5">
+      {/* Section Header & Strict 2-Row Filter Layout */}
+      <div className="space-y-2.5 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-4">
+        {/* Row 1: Title + View Mode + Paused Toggle (Single Line on Desktop) */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-2 truncate">
               <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
                 <LevelIcon className="w-4 h-4" />
               </span>
-              <span>{title}</span>
-              <span className="h-6 inline-flex items-center text-xs font-black px-2.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+              <span className="truncate">{title}</span>
+              <span className="h-6 inline-flex items-center text-xs font-black px-2 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] tabular-nums shrink-0">
                 {filteredAndSortedRows.length}
               </span>
             </h3>
 
             {activeFilterLabel && onClearFilter && (
-              <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
-                <span>{activeFilterLabel}</span>
+              <span className="h-7 inline-flex items-center gap-1 px-2 rounded-lg text-[11px] font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shrink-0">
+                <span className="max-w-[120px] truncate">{activeFilterLabel}</span>
                 <button
                   type="button"
                   onClick={onClearFilter}
-                  title={isEn ? 'Clear filter & show all' : 'إلغاء التصفية وعرض الكل'}
+                  title={isEn ? 'Clear filter' : 'إلغاء التصفية'}
                   className="hover:text-rose-400 cursor-pointer"
                 >
                   <XCircle className="w-3.5 h-3.5" />
@@ -380,32 +380,33 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Single-Line Control Strip (No Wrapping) */}
+          <div className="flex items-center gap-2 shrink-0">
             {hasFunnelMetrics && (
-              <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937]">
+              <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] flex-1 sm:flex-initial">
                 <button
                   type="button"
                   onClick={() => setMetricView('financial')}
-                  className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`flex-1 sm:flex-initial h-8 inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     metricView === 'financial'
                       ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                       : 'text-[#6B7280] dark:text-[#9CA3AF]'
                   }`}
                 >
-                  <DollarSign className="w-3.5 h-3.5" />
+                  <DollarSign className="w-3.5 h-3.5 shrink-0" />
                   <span>{isEn ? 'Financials' : 'الأداء المالي'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMetricView('funnel')}
-                  className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`flex-1 sm:flex-initial h-8 inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     metricView === 'funnel'
                       ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                       : 'text-[#6B7280] dark:text-[#9CA3AF]'
                   }`}
                 >
-                  <Funnel className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Conversion Funnel' : 'قمع التحويل (Funnel)'}</span>
+                  <Funnel className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isEn ? 'Funnel' : 'قمع التحويل'}</span>
                 </button>
               </div>
             )}
@@ -414,30 +415,30 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
               <button
                 type="button"
                 onClick={() => setHideZeroSpend((v) => !v)}
-                className={`h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap ${
+                className={`h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-[11px] sm:text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   hideZeroSpend
                     ? 'bg-white/80 dark:bg-[#1F2937]/80 text-[#111827] dark:text-[#F9FAFB] border-[#D1D5DB]/80 dark:border-white/15'
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
                 }`}
               >
-                {hideZeroSpend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {hideZeroSpend ? <EyeOff className="w-3.5 h-3.5 shrink-0" /> : <Eye className="w-3.5 h-3.5 shrink-0" />}
                 <span>
                   {hideZeroSpend
                     ? isEn
-                      ? `Show Paused (${zeroRowsCount})`
-                      : `إظهار المتوقفة (${zeroRowsCount})`
+                      ? `Paused (${zeroRowsCount})`
+                      : `المتوقفة (${zeroRowsCount})`
                     : isEn
-                    ? 'Hide Paused (0 Spend)'
-                    : 'إخفاء المتوقفة (0 صرف)'}
+                    ? 'Hide Paused'
+                    : 'إخفاء المتوقفة'}
                 </span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Row 2: Search + Glass Tier Dropdown + Export CSV */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative flex-1 min-w-0">
+        {/* Row 2: Search + Glass Tier Dropdown + CSV (2 lines max on mobile, 1 line on sm+) */}
+        <div className="grid grid-cols-[1fr_auto] sm:flex sm:flex-nowrap items-center gap-2">
+          <div className="relative col-span-2 sm:flex-1 min-w-0">
             <Search
               className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none`}
             />
@@ -479,7 +480,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
           <button
             type="button"
             onClick={exportSectionCSV}
-            className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-xs font-bold bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/15 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/15 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV</span>
