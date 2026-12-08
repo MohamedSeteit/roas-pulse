@@ -102,7 +102,6 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
   const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
   const [newMonthKey, setNewMonthKey] = useState('2026-12');
 
-  // New client form states
   const [newName, setNewName] = useState('');
   const [newIndustry, setNewIndustry] = useState(isEn ? 'E-Commerce' : 'تجارة إلكترونية');
   const [newCurrency, setNewCurrency] = useState('ر.س');
@@ -113,7 +112,6 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
   const [newAccountIds, setNewAccountIds] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
-  // Edit active client routing fingerprint states
   const [editCampaignKeywords, setEditCampaignKeywords] = useState('');
   const [editEmailKeywords, setEditEmailKeywords] = useState('');
   const [editAccountIds, setEditAccountIds] = useState('');
@@ -189,11 +187,10 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
     }
   };
 
-  // Stock-Market Ticker Badge (Green = Bullish/Good, Orange = Neutral/Watch, Red = Bearish/Alert)
   const renderTickerBadge = (val: number | null, invertGood = false) => {
     if (val === null) {
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#6B7280] tabular-nums">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#6B7280] tabular-nums">
           ▬ 0.0%
         </span>
       );
@@ -204,7 +201,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
     if (isZero) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 tabular-nums">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 tabular-nums">
           <span>▬</span>
           <span>0.0%</span>
         </span>
@@ -213,7 +210,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border tabular-nums ${
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border tabular-nums ${
           isGood
             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
             : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
@@ -231,11 +228,10 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
   return (
     <section
       aria-label={isEn ? 'Client Management & Monthly Tracking' : 'إدارة العملاء والمتابعة الشهرية'}
-      className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 space-y-3.5 shadow-sm transition-colors"
+      className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 space-y-3.5 shadow-sm transition-colors text-xs sm:text-sm"
     >
       {/* Row 1: Client Selector & Uniform h-9 Action Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        {/* Client Selection Group */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="h-9 inline-flex items-center gap-2 text-xs font-bold text-[#111827] dark:text-[#F9FAFB] bg-[#F3F4F6] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] px-3 rounded-xl shrink-0">
             <Users className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
@@ -251,7 +247,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   setIsMultiSelectMode(false);
                   onSelectClient(e.target.value);
                 }}
-                className="h-9 min-w-[170px] bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs font-bold rounded-xl px-3 focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB] cursor-pointer"
+                className="h-9 min-w-[175px] bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs font-bold rounded-xl px-3 focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB] cursor-pointer"
               >
                 {clients.map((c) => (
                   <option
@@ -284,7 +280,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                 <Fingerprint className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
                 <span>{isEn ? 'Auto-Route' : 'بصمة التوزيع'}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-black tabular-nums ${
+                  className={`px-1.5 py-0.5 rounded-md text-xs font-black tabular-nums ${
                     activeRulesCount > 0
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                       : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -449,11 +445,11 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
         </div>
       </div>
 
-      {/* Inline Edit Active Client Routing Fingerprint Panel */}
+      {/* Inline Edit Active Client Routing Fingerprint Panel (Translucent Mobile Surface) */}
       {showRoutingEditor && isAuthenticated && activeClient && (
         <form
           onSubmit={handleSaveRoutingSubmit}
-          className="rounded-xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] p-3.5 space-y-3 text-xs"
+          className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#D1D5DB] dark:border-[#374151] p-3.5 space-y-3 text-xs shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-bold text-[#111827] dark:text-[#F9FAFB]">
@@ -464,7 +460,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   : `بصمة التوزيع التلقائي للعميل "${activeClient.name}" (يكفي ملء حقل واحد للتمييز من نفس الإيميل)`}
               </span>
             </div>
-            <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+            <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
               {isEn ? 'Separate multiple values with a comma (,)' : 'افصل بين أكثر من كلمة بفاصلة (,)'}
             </span>
           </div>
@@ -479,7 +475,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                 value={editCampaignKeywords}
                 onChange={(e) => setEditCampaignKeywords(e.target.value)}
                 placeholder={isEn ? 'e.g. Anaqa, Store_A' : 'مثال: Anaqa, الاناقة'}
-                className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
+                className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
               />
             </div>
 
@@ -492,7 +488,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                 value={editEmailKeywords}
                 onChange={(e) => setEditEmailKeywords(e.target.value)}
                 placeholder={isEn ? 'e.g. Scheduled Report - Client B' : 'مثال: Scheduled Report - Client B'}
-                className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
+                className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
               />
             </div>
 
@@ -505,7 +501,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                 value={editAccountIds}
                 onChange={(e) => setEditAccountIds(e.target.value)}
                 placeholder={isEn ? 'e.g. act_123456, 987-654' : 'مثال: act_123456, 987-654'}
-                className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
+                className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
               />
             </div>
           </div>
@@ -535,11 +531,11 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
         </form>
       )}
 
-      {/* Inline New Client Form */}
+      {/* Inline New Client Form (Translucent Mobile Surface) */}
       {showNewClientForm && isAuthenticated && (
         <form
           onSubmit={handleCreateSubmit}
-          className="rounded-xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs"
+          className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#D1D5DB] dark:border-[#374151] p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs shadow-sm"
         >
           <div>
             <label className="text-[#374151] dark:text-[#D1D5DB] font-semibold block mb-1">
@@ -551,7 +547,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder={isEn ? 'e.g., Atyaf Perfumes' : 'مثال: متجر أطياف للعطور'}
-              className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
+              className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
             />
           </div>
           <div>
@@ -563,7 +559,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               value={newIndustry}
               onChange={(e) => setNewIndustry(e.target.value)}
               placeholder={isEn ? 'E-Commerce / Beauty' : 'تجارة إلكترونية / عطور'}
-              className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
+              className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none focus:ring-1 focus:ring-[#111827] dark:focus:ring-[#F9FAFB]"
             />
           </div>
           <div>
@@ -573,7 +569,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
             <select
               value={newCurrency}
               onChange={(e) => setNewCurrency(e.target.value)}
-              className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
+              className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
             >
               <option value="ر.س">ر.س (SAR)</option>
               <option value="$">$ (USD)</option>
@@ -591,7 +587,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               min="0"
               value={newBudget}
               onChange={(e) => setNewBudget(e.target.value)}
-              className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none tabular-nums"
+              className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none tabular-nums"
             />
           </div>
           <div className="flex items-end gap-2">
@@ -613,7 +609,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
           {/* 3 Auto-Routing Fingerprint Fields */}
           <div className="sm:col-span-2 lg:col-span-5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1F2937] space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#111827] dark:text-[#F9FAFB]">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-[#111827] dark:text-[#F9FAFB]">
               <Fingerprint className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
               <span>
                 {isEn
@@ -631,7 +627,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   value={newCampaignKeywords}
                   onChange={(e) => setNewCampaignKeywords(e.target.value)}
                   placeholder={isEn ? 'e.g. Anaqa, Atyaf' : 'مثال: Anaqa, الاناقة'}
-                  className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
+                  className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
                 />
               </div>
               <div>
@@ -643,7 +639,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   value={newEmailKeywords}
                   onChange={(e) => setNewEmailKeywords(e.target.value)}
                   placeholder={isEn ? 'e.g. Scheduled Report - Client B' : 'مثال: Scheduled Report - Client B'}
-                  className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
+                  className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
                 />
               </div>
               <div>
@@ -655,7 +651,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   value={newAccountIds}
                   onChange={(e) => setNewAccountIds(e.target.value)}
                   placeholder={isEn ? 'e.g. act_123456, 987-654' : 'مثال: act_123456, 987-654'}
-                  className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
+                  className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
                 />
               </div>
             </div>
@@ -671,7 +667,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                   ? 'AI context notes for this client (e.g., profit margin, best-selling products, target audience)...'
                   : 'ملاحظات للذكاء الاصطناعي حول هذا العميل (مثل: هامش الربح، المنتجات الأعلى مبيعاً، الجمهور المستهدف)...'
               }
-              className="h-9 w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
+              className="h-9 w-full bg-white/90 dark:bg-[#111827]/90 border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
             />
           </div>
         </form>
@@ -752,7 +748,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsMultiSelectMode((prev) => !prev)}
-                  className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     isMultiSelectMode
                       ? 'bg-amber-500 text-white shadow-sm'
                       : 'bg-[#F9FAFB] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151]'
@@ -772,7 +768,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               )}
 
               {showNewMonthInput ? (
-                <div className="h-8 inline-flex items-center gap-1.5 bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-2.5">
+                <div className="h-8 inline-flex items-center gap-1.5 bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 backdrop-blur-md border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-2.5">
                   <input
                     type="month"
                     aria-label={isEn ? 'Select new month' : 'اختر شهر جديد'}
@@ -808,7 +804,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
                     setIsMultiSelectMode(false);
                     setShowNewMonthInput(true);
                   }}
-                  className="h-8 inline-flex items-center gap-1 px-2.5 rounded-xl text-[11px] font-bold bg-[#F9FAFB] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-dashed border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                  className="h-8 inline-flex items-center gap-1 px-2.5 rounded-xl text-xs font-bold bg-[#F9FAFB] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-dashed border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{isEn ? 'Add Month' : 'إضافة شهر'}</span>
@@ -816,7 +812,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="flex items-center gap-2 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
               <Building2 className="w-3.5 h-3.5" />
               <span className="font-semibold">{activeClient.industry}</span>
               {activeClient.monthlyBudget > 0 && (
@@ -827,12 +823,12 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
             </div>
           </div>
 
-          {/* Month-over-Month Live Financial Ticker Strip (Green / Red / Orange) */}
+          {/* Month-over-Month Live Financial Ticker Strip */}
           {!isAggregatedView && momComparison && (
             <div className="rounded-xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#111827] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#1F2937]">
                 <div>
-                  <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] block">
+                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] block">
                     {isEn
                       ? `Spend vs ${momComparison.previousMonthLabel}`
                       : `المصروف مقارنة بـ ${momComparison.previousMonthLabel}`}
@@ -847,7 +843,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
               <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#111827] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#1F2937]">
                 <div>
-                  <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] block">
+                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] block">
                     {isEn
                       ? `Sales vs ${momComparison.previousMonthLabel}`
                       : `المبيعات مقارنة بـ ${momComparison.previousMonthLabel}`}
@@ -868,7 +864,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
               <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#111827] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#1F2937]">
                 <div>
-                  <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] block">
+                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] block">
                     {isEn ? 'ROAS Change' : 'تغيّر العائد (ROAS)'}
                   </span>
                   <span
@@ -887,7 +883,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
               <div className="flex items-center justify-between gap-2 bg-white dark:bg-[#111827] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#1F2937]">
                 <div>
-                  <span className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] block">
+                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF] block">
                     {isEn ? 'CPA Change' : 'تغيّر ثمن البيعة (CPA)'}
                   </span>
                   <span
@@ -908,7 +904,7 @@ export const ClientWorkspaceBar: React.FC<ClientWorkspaceBarProps> = ({
 
           {/* Compact Multi-Month Memory Strip */}
           {monthlySeries.length >= 2 && (
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
               <span className="text-[#111827] dark:text-[#F9FAFB] font-bold">
                 {isEn ? 'Stored Monthly Log:' : 'سجل التعلم الشهري المخزن:'}
               </span>
