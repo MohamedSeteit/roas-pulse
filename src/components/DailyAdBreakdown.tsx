@@ -83,14 +83,14 @@ function GlassFatigueDropdown({
   const currentOption = options.find((o) => o.value === value) || options[0];
 
   return (
-    <div ref={dropdownRef} className="relative w-full sm:w-52 shrink-0">
+    <div ref={dropdownRef} className="relative w-40 sm:w-52 shrink-0">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
+        className="h-10 w-full flex items-center justify-between gap-1.5 px-3 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
       >
-        <span className="inline-flex items-center gap-2 truncate">
+        <span className="inline-flex items-center gap-1.5 truncate">
           <Filter className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
           <span className="truncate">{currentOption?.label}</span>
         </span>
@@ -104,7 +104,7 @@ function GlassFatigueDropdown({
       {open && (
         <div
           role="listbox"
-          className="absolute z-50 mt-1.5 w-full min-w-[215px] rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-2xl p-1.5 space-y-1"
+          className="absolute end-0 z-50 mt-1.5 w-56 rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-2xl p-1.5 space-y-1"
         >
           {options.map((opt) => {
             const active = opt.value === value;
@@ -305,12 +305,12 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           </p>
         </div>
 
-        {/* Uniform Mode Switcher */}
-        <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs sm:text-sm self-start md:self-auto gap-1 w-full sm:w-auto">
+        {/* Uniform Mode Switcher (Single Line) */}
+        <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs sm:text-sm self-start md:self-auto gap-1 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('daily')}
-            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap ${
               viewMode === 'daily'
                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                 : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
@@ -321,7 +321,7 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
           <button
             type="button"
             onClick={() => setViewMode('ads')}
-            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer ${
+            className={`flex-1 sm:flex-initial h-10 px-3.5 rounded-lg font-bold transition-colors cursor-pointer whitespace-nowrap ${
               viewMode === 'ads'
                 ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
                 : 'text-[#374151] dark:text-[#D1D5DB] hover:bg-[#E5E7EB]/70 dark:hover:bg-[#1F2937]'
@@ -823,49 +823,45 @@ export const DailyAdBreakdown: React.FC<DailyAdBreakdownProps> = ({
         </div>
       )}
 
-      {/* VIEW 2: AD & AD SET LEVEL BREAKDOWN */}
+      {/* VIEW 2: AD & AD SET LEVEL BREAKDOWN (Single-Line Filter Bar) */}
       {viewMode === 'ads' && (
         <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-              <div className="relative w-full sm:w-80">
-                <Search
-                  className={`w-4 h-4 text-[#6B7280] absolute ${
-                    isEn ? 'left-3' : 'right-3'
-                  } top-1/2 -translate-y-1/2 pointer-events-none`}
-                />
-                <input
-                  type="text"
-                  placeholder={
-                    isEn
-                      ? 'Search by ad, ad set, or campaign...'
-                      : 'ابحث باسم الإعلان أو المجموعة أو الحملة...'
-                  }
-                  value={adSearch}
-                  onChange={(e) => {
-                    setAdSearch(e.target.value);
-                    setAdPage(1);
-                  }}
-                  className={`h-10 w-full bg-white/80 dark:bg-[#1F2937]/80 backdrop-blur-md border border-[#D1D5DB]/80 dark:border-white/15 text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm rounded-xl ${
-                    isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-                  } focus:outline-none placeholder:text-[#9CA3AF]`}
-                />
-              </div>
-
-              <GlassFatigueDropdown
-                value={fatigueFilter}
-                onChange={(next) => {
-                  setFatigueFilter(next);
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search
+                className={`w-4 h-4 text-[#6B7280] absolute ${
+                  isEn ? 'left-3' : 'right-3'
+                } top-1/2 -translate-y-1/2 pointer-events-none`}
+              />
+              <input
+                type="text"
+                placeholder={
+                  isEn
+                    ? 'Search ad, ad set, or campaign...'
+                    : 'ابحث بالإعلان أو المجموعة أو الحملة...'
+                }
+                value={adSearch}
+                onChange={(e) => {
+                  setAdSearch(e.target.value);
                   setAdPage(1);
                 }}
-                options={fatigueOptions}
+                className={`h-10 w-full bg-white/80 dark:bg-[#1F2937]/80 backdrop-blur-md border border-[#D1D5DB]/80 dark:border-white/15 text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm rounded-xl ${
+                  isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
+                } focus:outline-none placeholder:text-[#9CA3AF]`}
               />
             </div>
 
-            <span className="text-xs sm:text-sm font-semibold text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap">
-              {isEn
-                ? `Showing ${filteredAds.length} ads / ad sets`
-                : `عرض ${filteredAds.length} إعلان / مجموعة`}
+            <GlassFatigueDropdown
+              value={fatigueFilter}
+              onChange={(next) => {
+                setFatigueFilter(next);
+                setAdPage(1);
+              }}
+              options={fatigueOptions}
+            />
+
+            <span className="hidden md:inline-flex items-center h-10 px-3 rounded-xl bg-[#F3F4F6] dark:bg-[#1F2937] text-xs font-bold text-[#6B7280] dark:text-[#9CA3AF] whitespace-nowrap shrink-0 tabular-nums">
+              {filteredAds.length} {isEn ? 'ads' : 'إعلان'}
             </span>
           </div>
 
