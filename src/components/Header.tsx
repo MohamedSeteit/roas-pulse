@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Upload,
   Download,
@@ -16,12 +16,21 @@ import {
   Moon,
   ChevronDown,
   ChevronUp,
+  Check,
 } from 'lucide-react';
 import type { AdPlatform, TrialStatusInfo, UserAccountPublic } from '../types/campaign';
 import { useLanguage } from '../context/LanguageContext';
 
 const LOGO_STORAGE_KEY = 'roas_pulse_brand_logo';
 const DEFAULT_LOGO_PATH = '/logo.png';
+
+const CURRENCY_OPTIONS = [
+  { value: 'ر.س', label: 'ر.س (SAR)' },
+  { value: '$', label: '$ (USD)' },
+  { value: 'د.إ', label: 'د.إ (AED)' },
+  { value: 'د.ك', label: 'د.ك (KWD)' },
+  { value: 'ج.م', label: 'ج.م (EGP)' },
+];
 
 interface HeaderProps {
   onOpenUpload: () => void;
@@ -159,6 +168,9 @@ export const Header: React.FC<HeaderProps> = ({
   });
   const [imgFailed, setImgFailed] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mobileCurrencyMenuOpen, setMobileCurrencyMenuOpen] = useState(false);
+  const currencyRef = useRef<HTMLDivElement>(null);
+
   const [isDarkLocal, setIsDarkLocal] = useState<boolean>(() =>
     typeof document !== 'undefined'
       ? document.documentElement.classList.contains('dark')
@@ -187,6 +199,21 @@ export const Header: React.FC<HeaderProps> = ({
     setImgFailed(false);
   }, [logoUrl]);
 
+  useEffect(() => {
+    if (!mobileCurrencyMenuOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (currencyRef.current && !currencyRef.current.contains(e.target as Node)) {
+        setMobileCurrencyMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [mobileCurrencyMenuOpen]);
+
   const activeLogo = !imgFailed ? logoUrl || storedLogo || DEFAULT_LOGO_PATH : '';
   const effectiveDark = themeMode ? themeMode === 'dark' : isDarkLocal;
 
@@ -213,8 +240,11 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'google', label: 'Google', fullLabel: isEn ? 'Google Ads' : 'إعلانات جوجل' },
   ];
 
+  const selectedCurrencyLabel =
+    CURRENCY_OPTIONS.find((c) => c.value === currency)?.label || currency;
+
   return (
-    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB] dark:border-[#1F2937] bg-white/85 dark:bg-[#111827]/85 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB]/80 dark:border-white/10 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
       {/* Architectural Top Accent Bar */}
       <div className="h-[2px] w-full bg-[#111827] dark:bg-[#F9FAFB]" />
 
@@ -254,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-[#111827] dark:text-[#F9FAFB] truncate">
                   {brandName || 'ROAS Pulse'}
                 </h1>
-                <span className="hidden sm:inline-flex items-center h-5 text-[11px] px-2 rounded-md font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap shrink-0">
+                <span className="hidden sm:inline-flex items-center h-5 text-[11px] px-2 rounded-md font-bold bg-[#F3F4F6]/85 dark:bg-[#1F2937]/85 text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB]/80 dark:border-white/10 whitespace-nowrap shrink-0">
                   {isEn ? 'Executive Analytics' : 'ذكاء الأداء الإعلاني'}
                 </span>
               </div>
@@ -281,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={handleThemeClick}
               aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 backdrop-blur-md text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-colors cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-white/75 dark:bg-[#1F2937]/75 backdrop-blur-md text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/10 transition-colors cursor-pointer"
             >
               {effectiveDark ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -292,12 +322,17 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => setMobileToolsOpen((v) => !v)}
+              onClick={() => {
+                setMobileToolsOpen((v) => {
+                  if (v) setMobileCurrencyMenuOpen(false);
+                  return !v;
+                });
+              }}
               aria-expanded={mobileToolsOpen}
               className={`h-9 inline-flex items-center justify-center gap-1 px-3 rounded-xl text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer ${
                 mobileToolsOpen
                   ? 'bg-[#111827] text-[#F9FAFB] border-[#111827] dark:bg-[#F9FAFB] dark:text-[#111827] dark:border-[#F9FAFB]'
-                  : 'bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#374151] dark:text-[#E5E7EB] border-[#D1D5DB] dark:border-[#374151]'
+                  : 'bg-white/75 dark:bg-[#1F2937]/75 text-[#374151] dark:text-[#E5E7EB] border-[#D1D5DB]/80 dark:border-white/10'
               }`}
             >
               <span>{isEn ? 'Tools' : 'الأدوات'}</span>
@@ -465,8 +500,8 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Mobile Transparent Translucent Tools Dropdown Drawer */}
         {mobileToolsOpen && (
-          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-[#1F2937]/80 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md rounded-2xl p-2.5 space-y-2.5 text-xs shadow-lg">
-            <div className="min-h-10 flex flex-wrap items-center justify-between gap-2 bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 py-1.5">
+          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#E5E7EB]/70 dark:border-white/10 bg-white/75 dark:bg-[#111827]/75 backdrop-blur-xl rounded-2xl p-2.5 space-y-2.5 text-xs shadow-xl">
+            <div className="min-h-10 flex flex-wrap items-center justify-between gap-2 bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md border border-[#D1D5DB]/70 dark:border-white/10 rounded-xl px-3 py-1.5">
               <span className="text-[#6B7280] dark:text-[#9CA3AF] flex items-center gap-1.5 shrink-0 font-bold text-xs">
                 <Calendar className="w-3.5 h-3.5 text-[#111827] dark:text-[#F9FAFB]" />
                 <span>{isEn ? 'Range:' : 'الفترة:'}</span>
@@ -497,26 +532,59 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="h-10 flex items-center justify-between bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 text-xs">
-                <span className="text-[#6B7280] dark:text-[#9CA3AF]">{isEn ? 'Currency:' : 'العملة:'}</span>
-                <select
+              {/* Transparent In-App Currency Dropdown */}
+              <div ref={currencyRef} className="relative">
+                <button
+                  type="button"
                   aria-label={isEn ? 'Currency' : 'العملة المستخدمة'}
-                  value={currency}
-                  onChange={(e) => onCurrencyChange(e.target.value)}
-                  className="bg-transparent text-[#111827] dark:text-[#F9FAFB] font-bold focus:outline-none"
+                  aria-expanded={mobileCurrencyMenuOpen}
+                  onClick={() => setMobileCurrencyMenuOpen((o) => !o)}
+                  className="h-10 w-full flex items-center justify-between gap-1.5 bg-white/70 dark:bg-[#1F2937]/70 hover:bg-white/90 dark:hover:bg-[#1F2937]/90 backdrop-blur-md border border-[#D1D5DB]/70 dark:border-white/10 rounded-xl px-3 text-xs font-bold text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
                 >
-                  <option value="ر.س" className="bg-white dark:bg-[#111827]">ر.س (SAR)</option>
-                  <option value="$" className="bg-white dark:bg-[#111827]">$ (USD)</option>
-                  <option value="د.إ" className="bg-white dark:bg-[#111827]">د.إ (AED)</option>
-                  <option value="د.ك" className="bg-white dark:bg-[#111827]">د.ك (KWD)</option>
-                  <option value="ج.م" className="bg-white dark:bg-[#111827]">ج.م (EGP)</option>
-                </select>
+                  <span className="truncate">{selectedCurrencyLabel}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                      mobileCurrencyMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {mobileCurrencyMenuOpen && (
+                  <div
+                    role="listbox"
+                    className="absolute z-50 mt-1.5 w-full rounded-2xl border border-[#E5E7EB]/80 dark:border-white/15 bg-white/85 dark:bg-[#111827]/85 backdrop-blur-xl shadow-xl py-1"
+                  >
+                    {CURRENCY_OPTIONS.map((opt) => {
+                      const active = opt.value === currency;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            onCurrencyChange(opt.value);
+                            setMobileCurrencyMenuOpen(false);
+                          }}
+                          className={`w-full px-3 py-2 text-start flex items-center justify-between text-xs cursor-pointer ${
+                            active
+                              ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] font-black'
+                              : 'text-[#111827] dark:text-[#F9FAFB] hover:bg-black/5 dark:hover:bg-white/10 font-semibold'
+                          }`}
+                        >
+                          <span>{opt.label}</span>
+                          {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={toggleLang}
-                className="h-10 flex items-center justify-center gap-1.5 bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 text-xs font-bold text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md border border-[#D1D5DB]/70 dark:border-white/10 rounded-xl px-3 text-xs font-bold text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
               >
                 <Globe className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'العربية' : 'English'}</span>
@@ -528,7 +596,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onOpenPrintReport();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/70 dark:border-white/10 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{isEn ? 'Export PDF' : 'تصدير PDF'}</span>
@@ -541,7 +609,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMobileToolsOpen(false);
                     onOpenIntegrations();
                   }}
-                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
+                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/70 dark:border-white/10 cursor-pointer"
                 >
                   <Link2 className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
                   <span>{isEn ? 'Gmail & Sheets' : 'ربط Gmail و Sheets'}</span>
@@ -555,7 +623,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMobileToolsOpen(false);
                     onOpenCustomizer();
                   }}
-                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
+                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/70 dark:border-white/10 cursor-pointer"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
                   <span>{isEn ? 'Brand & Logo' : 'تخصيص اللوجو'}</span>
@@ -568,7 +636,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onLoadDemo();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/70 dark:border-white/10 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
@@ -580,7 +648,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onDownloadSample();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-white/70 dark:bg-[#1F2937]/70 backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/70 dark:border-white/10 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
@@ -608,7 +676,7 @@ export const Header: React.FC<HeaderProps> = ({
         )}
 
         {/* Row 2: Always-Sticky Platform Switcher Bar with Brand Icons */}
-        <div className="mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1F2937] flex items-center justify-between gap-3 text-xs">
+        <div className="mt-2.5 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-white/10 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full lg:w-auto">
             {platforms.map((p) => {
               const active = selectedPlatform === p.id;
@@ -620,7 +688,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 text-xs ${
                     active
                       ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-sm'
-                      : 'bg-[#F9FAFB] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151]'
+                      : 'bg-white/75 dark:bg-[#1F2937]/75 hover:bg-white dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB]/80 dark:border-white/10'
                   }`}
                 >
                   <PlatformBrandIcon platform={p.id} active={active} />
