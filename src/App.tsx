@@ -1685,6 +1685,7 @@ function AppContent() {
         authToken={authToken}
         onImportCampaigns={handleImportData}
         onSaveIntegrationUrl={handleSaveIntegrationUrl}
+        onUpdateClientRouting={handleUpdateClientRouting}
         onOpenAuth={() => setAuthModalState({ open: true, tab: 'register' })}
       />
     </div>
