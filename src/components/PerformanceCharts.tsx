@@ -230,7 +230,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
         </div>
 
         {/* MOBILE VIEW: Glass Dropdowns */}
-        <div className="grid grid-cols-1 gap-2.5 sm:hidden">
+        <div className="grid grid-cols-1 gap-2 sm:hidden">
           <GlassSelectDropdown
             ariaLabel={isEn ? 'Select chart view' : 'اختر نوع التحليل'}
             value={chartMode}
@@ -253,17 +253,17 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
           )}
         </div>
 
-        {/* DESKTOP / TABLET VIEW: Pill Controls */}
-        <div className="hidden sm:flex flex-wrap items-center gap-2.5">
+        {/* DESKTOP / TABLET VIEW: Single-Line Pill Controls */}
+        <div className="hidden sm:flex sm:flex-nowrap items-center gap-2 shrink-0">
           {chartMode !== 'matrix' && (
-            <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
+            <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setGranularity('daily');
                   setActiveIndex(null);
                 }}
-                className={`h-8 px-3 rounded-lg font-bold transition-all cursor-pointer ${
+                className={`h-8 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap ${
                   effectiveGranularity === 'daily'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -277,7 +277,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                   setGranularity('campaign');
                   setActiveIndex(null);
                 }}
-                className={`h-8 px-3 rounded-lg font-bold transition-all cursor-pointer ${
+                className={`h-8 px-2.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap ${
                   effectiveGranularity === 'campaign'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -288,11 +288,11 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             </div>
           )}
 
-          <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
+          <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs shrink-0">
             <button
               type="button"
               onClick={() => setChartMode('timeline')}
-              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'timeline'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -303,7 +303,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('roas_cpa')}
-              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'roas_cpa'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -314,7 +314,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('matrix')}
-              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'matrix'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
