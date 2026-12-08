@@ -205,7 +205,6 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({
       accounts.map((a) => a.platform).filter((p) => p !== 'other')
     );
 
-    // Count total fingerprints across all clients sharing the same Gmail
     const allClientsTotalFingerprints = clients.reduce((sum, c) => {
       const r = c.routingRules;
       if (!r) return sum;
@@ -627,7 +626,7 @@ function installDailyScheduleTrigger() {
       dir={isEn ? 'ltr' : 'rtl'}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
     >
-      <div className="bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 text-[#111827] dark:text-[#F9FAFB]">
+      <div className="bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl border border-[#E5E7EB] dark:border-[#1F2937] rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl space-y-4 text-[#111827] dark:text-[#F9FAFB]">
         {/* Unified Modern Neutral Luxury Header */}
         <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#1F2937] pb-3.5 gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -640,7 +639,7 @@ function installDailyScheduleTrigger() {
                   ? 'Official Integrations & Gmail Auto-Sync'
                   : 'التكاملات الرسمية وسحب تقارير Gmail'}
               </h3>
-              <p className="text-[11px] sm:text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">
+              <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">
                 {isEn
                   ? 'Sync scheduled multi-platform reports via ROAS_Pulse keyword, Google Sheets, or Webhooks'
                   : 'سحب تقارير المنصات المجدولة بكلمة ROAS_Pulse، أو ربط Google Sheets و Webhooks'}
@@ -660,7 +659,7 @@ function installDailyScheduleTrigger() {
 
         {/* Client Scope & Live Fingerprint Counter Bar */}
         {isAuthenticated && (effectiveClient || clients.length > 0) && (
-          <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+          <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 font-black text-[#111827] dark:text-[#F9FAFB]">
               <Users className="w-4 h-4 text-[#111827] dark:text-[#F9FAFB] shrink-0" />
               <span>
@@ -700,7 +699,7 @@ function installDailyScheduleTrigger() {
 
               {/* Accurate Live Fingerprint Counter Badge */}
               <span
-                className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl border text-[11px] font-bold tabular-nums ${
+                className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl border text-xs font-bold tabular-nums ${
                   fingerprintStats.clientTotalCount > 0
                     ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
@@ -718,7 +717,7 @@ function installDailyScheduleTrigger() {
         )}
 
         {/* Unified Navigation Tabs (h-10) */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-[#F9FAFB] dark:bg-[#0B0F17] p-1.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md p-1.5 rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('gmail')}
@@ -776,17 +775,17 @@ function installDailyScheduleTrigger() {
         {activeTab === 'gmail' && (
           <div className="space-y-4 text-xs">
             {/* Smart Filter Rule Callout */}
-            <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 flex items-start gap-3">
+            <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 flex items-start gap-3">
               <div className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0 mt-0.5">
                 <CalendarClock className="w-4 h-4" />
               </div>
               <div className="space-y-1">
-                <p className="font-black text-[#111827] dark:text-[#F9FAFB]">
+                <p className="font-black text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm">
                   {isEn
                     ? `Tip: Include "${sanitizedKeyword}" in your scheduled report name`
                     : `قاعدة الفلترة الذكية: سمِّ التقرير المجدول بكلمة "${sanitizedKeyword}"`}
                 </p>
-                <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed text-[11px]">
+                <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed text-xs">
                   {isEn
                     ? `When scheduling CSV reports in Snapchat, Meta, TikTok, or Google Ads, name the report "${sanitizedKeyword} - Snapchat" so Gmail ignores regular marketing emails and routes each client automatically.`
                     : `عند جدولة التقارير في سناب أو ميتا أو تيك توك أو جوجل، اجعل اسم التقرير يبدأ بـ "${sanitizedKeyword}" (مثل: ${sanitizedKeyword}_Snapchat) ليسحبه السكريبت ويتجاهل إيميلات التسويق ويوزع كل منصة وعميل تلقائياً.`}
@@ -794,13 +793,13 @@ function installDailyScheduleTrigger() {
               </div>
             </div>
 
-            {/* Multi-Platform Ad Account IDs & Fingerprints Builder (Solves "How to add 2 platforms & count fingerprints") */}
+            {/* Multi-Platform Ad Account IDs & Fingerprints Builder */}
             {isAuthenticated && effectiveClient && (
-              <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3">
+              <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Fingerprint className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <h4 className="font-black text-[#111827] dark:text-[#F9FAFB]">
+                    <h4 className="font-black text-[#111827] dark:text-[#F9FAFB] text-xs sm:text-sm">
                       {isEn
                         ? `Multi-Platform Ad Accounts & Fingerprints (${effectiveClient.name})`
                         : `بصمة العميل وأرقام الحسابات الإعلانية المتعددة (${effectiveClient.name})`}
@@ -808,19 +807,19 @@ function installDailyScheduleTrigger() {
                   </div>
 
                   {/* Per-Email & Per-Client Fingerprint Counters */}
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 tabular-nums">
                       {isEn
                         ? `▲ ${fingerprintStats.accounts.length} Ad Accounts`
                         : `▲ ${fingerprintStats.accounts.length} حساب إعلاني`}
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] tabular-nums">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] tabular-nums">
                       {isEn
                         ? `${fingerprintStats.campaignKws.length} Keywords`
                         : `${fingerprintStats.campaignKws.length} كلمة حملة`}
                     </span>
                     {clients.length > 1 && (
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#6B7280] dark:text-[#9CA3AF] border border-[#D1D5DB] dark:border-[#374151] tabular-nums">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#6B7280] dark:text-[#9CA3AF] border border-[#D1D5DB] dark:border-[#374151] tabular-nums">
                         {isEn
                           ? `Total across Gmail: ${fingerprintStats.allClientsTotalFingerprints}`
                           : `إجمالي بصمات الإيميل: ${fingerprintStats.allClientsTotalFingerprints}`}
@@ -829,7 +828,7 @@ function installDailyScheduleTrigger() {
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+                <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
                   {isEn
                     ? 'Add one or more Ad Account IDs for Snapchat, TikTok, Meta, and Google Ads so incoming Gmail reports route to this client automatically.'
                     : 'أضف رقم الحساب الإعلاني لكل منصة على حدة (سناب شات + تيك توك + ميتا + جوجل) ليتم ربط كل تقارير الإيميل بهذا العميل تلقائياً.'}
@@ -899,7 +898,7 @@ function installDailyScheduleTrigger() {
                       return (
                         <span
                           key={rawVal}
-                          className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] text-[11px] font-bold text-[#111827] dark:text-[#F9FAFB]"
+                          className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] text-xs font-bold text-[#111827] dark:text-[#F9FAFB]"
                         >
                           <BrandDot platform={parsed.platform} />
                           <span className="text-[#6B7280] dark:text-[#9CA3AF]">{pLabel}:</span>
@@ -912,7 +911,7 @@ function installDailyScheduleTrigger() {
                             aria-label="Remove account"
                             className="text-[#6B7280] hover:text-rose-600 cursor-pointer ml-0.5"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </span>
                       );
@@ -956,7 +955,7 @@ function installDailyScheduleTrigger() {
                       {fingerprintStats.campaignKws.map((kw) => (
                         <span
                           key={kw}
-                          className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                          className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300"
                         >
                           <span>#{kw}</span>
                           <button
@@ -965,7 +964,7 @@ function installDailyScheduleTrigger() {
                             aria-label="Remove keyword"
                             className="hover:text-rose-600 cursor-pointer"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </span>
                       ))}
@@ -978,7 +977,7 @@ function installDailyScheduleTrigger() {
             {/* Gmail Address & Schedule Form */}
             <form
               onSubmit={handleSaveGmailSchedule}
-              className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3"
+              className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1069,10 +1068,10 @@ function installDailyScheduleTrigger() {
             )}
 
             {/* Official Google Apps Script Generator */}
-            <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-2.5">
+            <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-1.5">
+                  <h4 className="font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-1.5 text-xs sm:text-sm">
                     <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>
                       {isEn
@@ -1080,7 +1079,7 @@ function installDailyScheduleTrigger() {
                         : 'كود Google Apps Script الرسمي (يعمل داخل حسابك مجاناً)'}
                     </span>
                   </h4>
-                  <p className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF]">
+                  <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
                     {isEn
                       ? 'script.google.com → New Project → Paste → Run installDailyScheduleTrigger() once.'
                       : 'افتح script.google.com ← مشروع جديد ← الصق الكود ← شغّل installDailyScheduleTrigger مرة واحدة.'}
@@ -1107,14 +1106,14 @@ function installDailyScheduleTrigger() {
 
               <pre
                 dir="ltr"
-                className="p-3 rounded-xl bg-[#111827] text-emerald-400 font-mono text-[10px] max-h-40 overflow-y-auto border border-[#1F2937] leading-relaxed"
+                className="p-3 rounded-xl bg-[#111827] text-emerald-400 font-mono text-xs max-h-40 overflow-y-auto border border-[#1F2937] leading-relaxed"
               >
                 {generatedAppsScript}
               </pre>
             </div>
 
             {/* Instant Manual Email Report Paste */}
-            <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-2.5">
+            <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-2.5">
               <span className="font-black text-[#111827] dark:text-[#F9FAFB] block">
                 {isEn
                   ? 'Quick Extract: Paste CSV Attachment Content'
@@ -1132,7 +1131,7 @@ function installDailyScheduleTrigger() {
                 className="w-full bg-white dark:bg-[#111827] border border-[#D1D5DB] dark:border-[#374151] rounded-xl p-2.5 text-xs font-mono text-[#111827] dark:text-[#F9FAFB] focus:outline-none"
               />
               {emailExtractError && (
-                <p className="text-rose-600 dark:text-rose-400 text-[11px] font-bold">{emailExtractError}</p>
+                <p className="text-rose-600 dark:text-rose-400 text-xs font-bold">{emailExtractError}</p>
               )}
               <div className="flex justify-end">
                 <button
@@ -1153,7 +1152,7 @@ function installDailyScheduleTrigger() {
           <div className="space-y-4 text-xs">
             <form
               onSubmit={handleFetchSheet}
-              className="space-y-3 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] rounded-2xl p-4"
+              className="space-y-3 bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] rounded-2xl p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
@@ -1322,7 +1321,7 @@ function installDailyScheduleTrigger() {
                   </button>
                 </div>
                 {resolvedUrl && (
-                  <p className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate" dir="ltr">
+                  <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate" dir="ltr">
                     CSV Endpoint: {resolvedUrl}
                   </p>
                 )}
@@ -1335,7 +1334,7 @@ function installDailyScheduleTrigger() {
         {activeTab === 'webhook' && (
           <div className="space-y-4 text-xs">
             {!isAuthenticated ? (
-              <div className="p-5 rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] text-center space-y-3">
+              <div className="p-5 rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] text-center space-y-3">
                 <p className="text-[#374151] dark:text-[#D1D5DB]">
                   {isEn
                     ? 'Automated Webhooks require an account sign-up to generate a private endpoint per client.'
@@ -1354,7 +1353,7 @@ function installDailyScheduleTrigger() {
               </div>
             ) : (
               <>
-                <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3">
+                <div className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-[#111827] dark:text-[#F9FAFB]">
                       {isEn
@@ -1371,7 +1370,7 @@ function installDailyScheduleTrigger() {
                     </button>
                   </div>
                   <div
-                    className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] text-[#111827] dark:text-emerald-400 font-mono text-[11px] break-all"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] text-[#111827] dark:text-emerald-400 font-mono text-xs break-all"
                     dir="ltr"
                   >
                     POST {webhookEndpoint}
@@ -1416,7 +1415,7 @@ function installDailyScheduleTrigger() {
                     {isEn ? 'Incoming Events Log:' : 'سجل الأحداث الواردة:'}
                   </span>
                   {webhookEvents.length === 0 ? (
-                    <p className="text-[#6B7280] text-[11px]">
+                    <p className="text-[#6B7280] text-xs">
                       {isEn ? 'No webhook events received yet.' : 'لم تصل أحداث Webhook بعد.'}
                     </p>
                   ) : (
@@ -1424,7 +1423,7 @@ function installDailyScheduleTrigger() {
                       {webhookEvents.map((evt) => (
                         <div
                           key={evt.id}
-                          className="p-2.5 rounded-xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] flex items-center justify-between"
+                          className="p-2.5 rounded-xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] flex items-center justify-between"
                         >
                           <div>
                             <strong className="text-[#111827] dark:text-[#F9FAFB]">{evt.source}</strong>
@@ -1433,7 +1432,7 @@ function installDailyScheduleTrigger() {
                             </span>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded-lg text-xs font-bold ${
                               evt.consumed
                                 ? 'bg-[#F3F4F6] dark:bg-[#1F2937] text-[#6B7280] dark:text-[#9CA3AF]'
                                 : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
@@ -1454,11 +1453,11 @@ function installDailyScheduleTrigger() {
         {/* TAB 3: Platform Export Connectors */}
         {activeTab === 'connectors' && (
           <div className="space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] rounded-2xl px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] rounded-2xl px-3.5 py-2.5">
               <span className="font-bold text-[#374151] dark:text-[#D1D5DB]">
                 {isEn ? 'Select template language:' : 'اختر لغة ملف القالب الجاهز:'}
               </span>
-              <div className="flex items-center gap-1 bg-white dark:bg-[#111827] p-1 rounded-xl border border-[#D1D5DB] dark:border-[#374151] text-[11px]">
+              <div className="flex items-center gap-1 bg-white dark:bg-[#111827] p-1 rounded-xl border border-[#D1D5DB] dark:border-[#374151] text-xs">
                 <Languages className="w-3.5 h-3.5 text-[#6B7280] mx-1" />
                 <button
                   type="button"
@@ -1516,7 +1515,7 @@ function installDailyScheduleTrigger() {
               ).map((conn) => (
                 <div
                   key={conn.id}
-                  className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-4 flex flex-col justify-between space-y-2.5"
+                  className="rounded-2xl bg-[#F9FAFB]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border border-[#E5E7EB] dark:border-[#1F2937] p-4 flex flex-col justify-between space-y-2.5"
                 >
                   <div className="space-y-1.5">
                     <h4 className="font-black text-[#111827] dark:text-[#F9FAFB] text-sm flex items-center gap-2">
@@ -1527,7 +1526,7 @@ function installDailyScheduleTrigger() {
                       {isEn ? conn.guideEn : conn.guideAr}
                     </p>
                     <p
-                      className="text-[10px] text-[#374151] dark:text-[#D1D5DB] font-mono bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] p-2 rounded-xl"
+                      className="text-xs text-[#374151] dark:text-[#D1D5DB] font-mono bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] p-2 rounded-xl"
                       dir="ltr"
                     >
                       {conn.cols}
