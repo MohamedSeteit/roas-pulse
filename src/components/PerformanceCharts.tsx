@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import type { CampaignData, DailyBreakdownItem } from '../types/campaign';
-import { Activity, ChevronDown, Calendar, Layers } from 'lucide-react';
+import { Activity, ChevronDown, Calendar, Layers, Check } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 interface PerformanceChartsProps {
@@ -10,6 +10,101 @@ interface PerformanceChartsProps {
   currency: string;
 }
 
+type ChartModeValue = 'timeline' | 'roas_cpa' | 'matrix';
+type GranularityOptionValue = 'daily' | 'campaign';
+
+interface GlassOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+function GlassSelectDropdown<T extends string>({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  ariaLabel,
+}: {
+  value: T;
+  onChange: (next: T) => void;
+  options: GlassOption<T>[];
+  icon: React.ComponentType<{ className?: string }>;
+  ariaLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [open]);
+
+  const currentOption = options.find((o) => o.value === value) || options[0];
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
+      >
+        <span className="inline-flex items-center gap-2 truncate">
+          <Icon className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
+          <span className="truncate">{currentOption?.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute z-50 mt-1.5 w-full rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-2xl p-1.5 space-y-1"
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl text-start flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] font-black'
+                    : 'text-[#111827] dark:text-[#F9FAFB] hover:bg-black/5 dark:hover:bg-white/10 font-bold'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
   campaigns,
   dailyDays,
@@ -17,15 +112,47 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
   currency,
 }) => {
   const { isEn } = useLanguage();
-  const [chartMode, setChartMode] = useState<'timeline' | 'roas_cpa' | 'matrix'>('timeline');
-  const [granularity, setGranularity] = useState<'auto' | 'daily' | 'campaign'>('auto');
+  const [chartMode, setChartMode] = useState<ChartModeValue>('timeline');
+  const [granularity, setGranularity] = useState<'auto' | GranularityOptionValue>('auto');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  const effectiveGranularity = useMemo(() => {
+  const effectiveGranularity: GranularityOptionValue = useMemo(() => {
     if (granularity === 'daily') return 'daily';
     if (granularity === 'campaign') return 'campaign';
     return hasExactDailyData ? 'daily' : 'campaign';
   }, [granularity, hasExactDailyData]);
+
+  const chartModeOptions: GlassOption<ChartModeValue>[] = useMemo(
+    () => [
+      {
+        value: 'timeline',
+        label: isEn ? '📊 Spend vs Sales' : '📊 المصروف مقابل المبيعات',
+      },
+      {
+        value: 'roas_cpa',
+        label: isEn ? '📈 ROAS Trend' : '📈 مسار العائد على الإنفاق (ROAS)',
+      },
+      {
+        value: 'matrix',
+        label: isEn ? '⚡ Efficiency Matrix' : '⚡ مصفوفة الكفاءة (الرابحة والمتعثرة)',
+      },
+    ],
+    [isEn]
+  );
+
+  const granularityOptions: GlassOption<GranularityOptionValue>[] = useMemo(
+    () => [
+      {
+        value: 'daily',
+        label: isEn ? '📅 Day-by-Day View' : '📅 عرض يوم بيوم',
+      },
+      {
+        value: 'campaign',
+        label: isEn ? '🎯 By Campaign View' : '🎯 عرض حسب الحملة',
+      },
+    ],
+    [isEn]
+  );
 
   const timelineData = useMemo(() => {
     if (effectiveGranularity === 'daily' && dailyDays.length > 0) {
@@ -102,54 +229,31 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
           </div>
         </div>
 
-        {/* MOBILE VIEW: Sleek Translucent Glass Dropdowns (No crowding, large comfortable touch targets) */}
+        {/* MOBILE VIEW: Glass Dropdowns */}
         <div className="grid grid-cols-1 gap-2.5 sm:hidden">
-          <div className="relative">
-            <Layers className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
-              aria-label={isEn ? 'Select chart view' : 'اختر نوع التحليل'}
-              value={chartMode}
-              onChange={(e) => setChartMode(e.target.value as 'timeline' | 'roas_cpa' | 'matrix')}
-              className="w-full appearance-none rounded-xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/75 dark:bg-[#0B0F17]/75 backdrop-blur-md ps-10 pe-10 py-3 text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            >
-              <option value="timeline">
-                {isEn ? '📊 Spend vs Sales' : '📊 المصروف مقابل المبيعات'}
-              </option>
-              <option value="roas_cpa">
-                {isEn ? '📈 ROAS Trend' : '📈 مسار العائد على الإنفاق (ROAS)'}
-              </option>
-              <option value="matrix">
-                {isEn ? '⚡ Efficiency Matrix' : '⚡ مصفوفة الكفاءة (الرابحة والمتعثرة)'}
-              </option>
-            </select>
-            <ChevronDown className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+          <GlassSelectDropdown
+            ariaLabel={isEn ? 'Select chart view' : 'اختر نوع التحليل'}
+            value={chartMode}
+            onChange={(nextMode) => setChartMode(nextMode)}
+            options={chartModeOptions}
+            icon={Layers}
+          />
 
           {chartMode !== 'matrix' && (
-            <div className="relative">
-              <Calendar className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <select
-                aria-label={isEn ? 'Select grouping' : 'اختر طريقة العرض'}
-                value={effectiveGranularity}
-                onChange={(e) => {
-                  setGranularity(e.target.value as 'daily' | 'campaign');
-                  setActiveIndex(null);
-                }}
-                className="w-full appearance-none rounded-xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/75 dark:bg-[#0B0F17]/75 backdrop-blur-md ps-10 pe-10 py-3 text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-              >
-                <option value="daily">
-                  {isEn ? '📅 Day-by-Day View' : '📅 عرض يوم بيوم'}
-                </option>
-                <option value="campaign">
-                  {isEn ? '🎯 By Campaign View' : '🎯 عرض حسب الحملة'}
-                </option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <GlassSelectDropdown
+              ariaLabel={isEn ? 'Select grouping' : 'اختر طريقة العرض'}
+              value={effectiveGranularity}
+              onChange={(nextGranularity) => {
+                setGranularity(nextGranularity);
+                setActiveIndex(null);
+              }}
+              options={granularityOptions}
+              icon={Calendar}
+            />
           )}
         </div>
 
-        {/* DESKTOP / TABLET VIEW: Brand-Aligned Pill Controls */}
+        {/* DESKTOP / TABLET VIEW: Pill Controls */}
         <div className="hidden sm:flex flex-wrap items-center gap-2.5">
           {chartMode !== 'matrix' && (
             <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
@@ -159,7 +263,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                   setGranularity('daily');
                   setActiveIndex(null);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-lg font-bold transition-all cursor-pointer ${
                   effectiveGranularity === 'daily'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -173,7 +277,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                   setGranularity('campaign');
                   setActiveIndex(null);
                 }}
-                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
+                className={`h-8 px-3 rounded-lg font-bold transition-all cursor-pointer ${
                   effectiveGranularity === 'campaign'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -188,7 +292,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('timeline')}
-              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'timeline'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -199,7 +303,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('roas_cpa')}
-              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'roas_cpa'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -210,7 +314,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('matrix')}
-              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`h-8 px-3.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'matrix'
                   ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
                   : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
@@ -222,7 +326,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
         </div>
       </div>
 
-      {/* Executive Readability Inspector Card (Spacious & High-Contrast on Mobile) */}
+      {/* Executive Readability Inspector Card */}
       {chartMode !== 'matrix' && inspectedItem && (
         <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
@@ -412,7 +516,9 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 p-4">
             <h4 className="text-sm font-black text-emerald-700 dark:text-emerald-400 mb-3">
-              {isEn ? '⭐ Top Scaling Winners (ROAS ≥ 4x)' : '⭐ إعلانات رابحة بامتياز (ROAS ≥ 4x — جاهزة للتوسع)'}
+              {isEn
+                ? '⭐ Top Scaling Winners (ROAS ≥ 4x)'
+                : '⭐ إعلانات رابحة بامتياز (ROAS ≥ 4x — جاهزة للتوسع)'}
             </h4>
             <div className="space-y-2">
               {campaigns
