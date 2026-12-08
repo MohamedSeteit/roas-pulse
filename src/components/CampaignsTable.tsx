@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CampaignData, AdPlatform } from '../types/campaign';
 import {
   Search,
@@ -13,6 +13,8 @@ import {
   EyeOff,
   Eye,
   XCircle,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import {
   getPerformanceTier,
@@ -30,6 +32,7 @@ interface CampaignsTableProps {
 
 type HierarchyLevel = 'campaign' | 'adGroup' | 'ad';
 type MetricDisplayMode = 'financial' | 'funnel';
+type TierFilterValue = 'all' | 'exceptional' | 'good' | 'average' | 'poor';
 type SortField =
   | 'primaryName'
   | 'spend'
@@ -55,6 +58,94 @@ interface HierarchySectionCardProps {
   onSelectCampaign?: (campaignName: string) => void;
   onSelectAdGroup?: (adGroupName: string) => void;
   onClearFilter?: () => void;
+}
+
+interface GlassTierOption {
+  value: TierFilterValue;
+  label: string;
+  toneClass: string;
+}
+
+function GlassTierDropdown({
+  value,
+  onChange,
+  options,
+}: {
+  value: TierFilterValue;
+  onChange: (next: TierFilterValue) => void;
+  options: GlassTierOption[];
+}) {
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [open]);
+
+  const currentOption = options.find((o) => o.value === value) || options[0];
+
+  return (
+    <div ref={dropdownRef} className="relative w-full sm:w-56 shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-10 w-full flex items-center justify-between gap-2 px-3.5 rounded-xl text-xs font-bold border border-[#D1D5DB]/80 dark:border-white/15 bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] transition-colors cursor-pointer"
+      >
+        <span className="inline-flex items-center gap-2 truncate">
+          <Filter className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#9CA3AF] shrink-0" />
+          <span className="truncate">{currentOption?.label}</span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute z-50 mt-1.5 w-full min-w-[230px] rounded-2xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-xl shadow-2xl p-1.5 space-y-1"
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl text-start flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] font-black'
+                    : `${opt.toneClass} hover:bg-black/5 dark:hover:bg-white/10 font-bold`
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function TableBrandBadge({ platform, label }: { platform: AdPlatform; label: string }) {
@@ -96,7 +187,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
   const [metricView, setMetricView] = useState<MetricDisplayMode>('financial');
   const [hideZeroSpend, setHideZeroSpend] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [tierFilter, setTierFilter] = useState<'all' | 'exceptional' | 'good' | 'average' | 'poor'>('all');
+  const [tierFilter, setTierFilter] = useState<TierFilterValue>('all');
   const [sortField, setSortField] = useState<SortField>('spend');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [currentPage, setCurrentPage] = useState(1);
@@ -124,6 +215,37 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
   const zeroRowsCount = useMemo(
     () => rows.filter((r) => r.spend === 0 && r.impressions === 0).length,
     [rows]
+  );
+
+  const tierOptions: GlassTierOption[] = useMemo(
+    () => [
+      {
+        value: 'all',
+        label: isEn ? 'All Tiers' : 'كافة المستويات',
+        toneClass: 'text-[#111827] dark:text-[#F9FAFB]',
+      },
+      {
+        value: 'exceptional',
+        label: isEn ? '▲ Exceptional (ROAS > 4.0x)' : '▲ استثنائي (ROAS > 4.0x)',
+        toneClass: 'text-emerald-700 dark:text-emerald-400',
+      },
+      {
+        value: 'good',
+        label: isEn ? '▲ Strong & Profitable' : '▲ أداء قوي وناجح',
+        toneClass: 'text-emerald-700 dark:text-emerald-400',
+      },
+      {
+        value: 'average',
+        label: isEn ? '▬ Average • Needs Optimization' : '▬ متوسط يحتاج تحسين',
+        toneClass: 'text-amber-700 dark:text-amber-400',
+      },
+      {
+        value: 'poor',
+        label: isEn ? '▼ Bleeding / Loss' : '▼ مهدور / خاسر',
+        toneClass: 'text-rose-700 dark:text-rose-400',
+      },
+    ],
+    [isEn]
   );
 
   const handleSort = (field: SortField) => {
@@ -228,94 +350,96 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-4 shadow-xs">
-      {/* Section Header & Uniform Controls */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-3.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
-              <LevelIcon className="w-4 h-4" />
-            </span>
-            <span>{title}</span>
-            <span className="h-6 inline-flex items-center text-xs font-black px-2.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] tabular-nums">
-              {filteredAndSortedRows.length}
-            </span>
-          </h3>
-
-          {/* Active Parent Filter Badge */}
-          {activeFilterLabel && onClearFilter && (
-            <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
-              <span>{activeFilterLabel}</span>
-              <button
-                type="button"
-                onClick={onClearFilter}
-                title={isEn ? 'Clear filter & show all' : 'إلغاء التصفية وعرض الكل'}
-                className="hover:text-rose-400 cursor-pointer"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-              </button>
-            </span>
-          )}
-
-          {/* Uniform Metric Display Mode Toggle */}
-          {hasFunnelMetrics && (
-            <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-0.5 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937]">
-              <button
-                type="button"
-                onClick={() => setMetricView('financial')}
-                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  metricView === 'financial'
-                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
-                    : 'text-[#6B7280] dark:text-[#9CA3AF]'
-                }`}
-              >
-                <DollarSign className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Financials' : 'الأداء المالي'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMetricView('funnel')}
-                className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  metricView === 'funnel'
-                    ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
-                    : 'text-[#6B7280] dark:text-[#9CA3AF]'
-                }`}
-              >
-                <Funnel className="w-3.5 h-3.5" />
-                <span>{isEn ? 'Conversion Funnel' : 'قمع التحويل (Funnel)'}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Toggle zero-spend rows */}
-          {zeroRowsCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setHideZeroSpend((v) => !v)}
-              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                hideZeroSpend
-                  ? 'bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#374151] dark:text-[#D1D5DB] border-[#D1D5DB] dark:border-[#374151]'
-                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-              }`}
-            >
-              {hideZeroSpend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              <span>
-                {hideZeroSpend
-                  ? isEn
-                    ? `Show Paused (${zeroRowsCount})`
-                    : `إظهار المتوقفة (${zeroRowsCount})`
-                  : isEn
-                  ? 'Hide Paused (0 Spend)'
-                  : 'إخفاء المتوقفة (0 صرف)'}
+      {/* Section Header & Organized Filter Rows */}
+      <div className="space-y-3 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-4">
+        {/* Row 1: Title + Active Filter + View Mode + Paused Toggle */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h3 className="text-base font-black text-[#111827] dark:text-[#F9FAFB] flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0">
+                <LevelIcon className="w-4 h-4" />
               </span>
-            </button>
-          )}
+              <span>{title}</span>
+              <span className="h-6 inline-flex items-center text-xs font-black px-2.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] tabular-nums">
+                {filteredAndSortedRows.length}
+              </span>
+            </h3>
+
+            {activeFilterLabel && onClearFilter && (
+              <span className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-bold bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827]">
+                <span>{activeFilterLabel}</span>
+                <button
+                  type="button"
+                  onClick={onClearFilter}
+                  title={isEn ? 'Clear filter & show all' : 'إلغاء التصفية وعرض الكل'}
+                  className="hover:text-rose-400 cursor-pointer"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                </button>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {hasFunnelMetrics && (
+              <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937]">
+                <button
+                  type="button"
+                  onClick={() => setMetricView('financial')}
+                  className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    metricView === 'financial'
+                      ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                      : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                  }`}
+                >
+                  <DollarSign className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Financials' : 'الأداء المالي'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMetricView('funnel')}
+                  className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    metricView === 'funnel'
+                      ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                      : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                  }`}
+                >
+                  <Funnel className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Conversion Funnel' : 'قمع التحويل (Funnel)'}</span>
+                </button>
+              </div>
+            )}
+
+            {zeroRowsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setHideZeroSpend((v) => !v)}
+                className={`h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap ${
+                  hideZeroSpend
+                    ? 'bg-white/80 dark:bg-[#1F2937]/80 text-[#111827] dark:text-[#F9FAFB] border-[#D1D5DB]/80 dark:border-white/15'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                }`}
+              >
+                {hideZeroSpend ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>
+                  {hideZeroSpend
+                    ? isEn
+                      ? `Show Paused (${zeroRowsCount})`
+                      : `إظهار المتوقفة (${zeroRowsCount})`
+                    : isEn
+                    ? 'Hide Paused (0 Spend)'
+                    : 'إخفاء المتوقفة (0 صرف)'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Search, Tier Filter & Export (All Uniform h-9) */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:flex-initial">
+        {/* Row 2: Search + Glass Tier Dropdown + Export CSV */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
             <Search
-              className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-2.5`}
+              className={`w-4 h-4 text-[#6B7280] absolute ${isEn ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none`}
             />
             <input
               type="text"
@@ -337,45 +461,25 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className={`h-9 bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] text-[#111827] dark:text-[#F9FAFB] text-xs rounded-xl ${
+              className={`h-10 w-full bg-white/80 dark:bg-[#1F2937]/80 backdrop-blur-md border border-[#D1D5DB]/80 dark:border-white/15 text-[#111827] dark:text-[#F9FAFB] text-xs rounded-xl ${
                 isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
-              } w-full sm:w-52 focus:outline-none placeholder:text-[#9CA3AF]`}
+              } focus:outline-none placeholder:text-[#9CA3AF]`}
             />
           </div>
 
-          <div className="h-9 flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-2.5 text-xs">
-            <Filter className={`w-3.5 h-3.5 text-[#6B7280] ${isEn ? 'mr-1.5' : 'ml-1.5'}`} />
-            <select
-              aria-label={isEn ? 'Filter by performance tier' : 'تصفية حسب تقييم الأداء'}
-              value={tierFilter}
-              onChange={(e) => {
-                setTierFilter(e.target.value as any);
-                setCurrentPage(1);
-              }}
-              className="bg-transparent text-[#111827] dark:text-[#F9FAFB] font-bold focus:outline-none cursor-pointer"
-            >
-              <option value="all" className="bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F9FAFB]">
-                {isEn ? 'All Tiers' : 'كافة المستويات'}
-              </option>
-              <option value="exceptional" className="bg-white dark:bg-[#111827] text-emerald-600 dark:text-emerald-400">
-                {isEn ? '▲ Exceptional (ROAS > 4.0x)' : '▲ استثنائي (ROAS > 4.0x)'}
-              </option>
-              <option value="good" className="bg-white dark:bg-[#111827] text-emerald-600 dark:text-emerald-400">
-                {isEn ? '▲ Strong & Profitable' : '▲ أداء قوي وناجح'}
-              </option>
-              <option value="average" className="bg-white dark:bg-[#111827] text-amber-600 dark:text-amber-400">
-                {isEn ? '▬ Average • Needs Optimization' : '▬ متوسط يحتاج تحسين'}
-              </option>
-              <option value="poor" className="bg-white dark:bg-[#111827] text-rose-600 dark:text-rose-400">
-                {isEn ? '▼ Bleeding / Loss' : '▼ مهدور / خاسر'}
-              </option>
-            </select>
-          </div>
+          <GlassTierDropdown
+            value={tierFilter}
+            onChange={(nextTier) => {
+              setTierFilter(nextTier);
+              setCurrentPage(1);
+            }}
+            options={tierOptions}
+          />
 
           <button
             type="button"
             onClick={exportSectionCSV}
-            className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB] dark:bg-[#0B0F17] hover:bg-[#F3F4F6] dark:hover:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-colors cursor-pointer"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-xs font-bold bg-white/80 dark:bg-[#1F2937]/80 hover:bg-white dark:hover:bg-[#1F2937] backdrop-blur-md text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-white/15 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV</span>
@@ -383,7 +487,7 @@ const HierarchySectionCard: React.FC<HierarchySectionCardProps> = ({
         </div>
       </div>
 
-      {/* Mobile Cards (< md) for Comfortable Reading Without Horizontal Cramping */}
+      {/* Mobile Cards (< md) */}
       <div className="space-y-3 md:hidden">
         {paginatedRows.length === 0 ? (
           <div className="py-8 text-center text-xs text-[#6B7280] rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-[#F9FAFB]/75 dark:bg-[#0B0F17]/75 backdrop-blur-md">
@@ -1028,7 +1132,6 @@ export const CampaignsTable: React.FC<CampaignsTableProps> = ({
 
   return (
     <div dir={isEn ? 'ltr' : 'rtl'} className="space-y-6">
-      {/* 1. Campaigns */}
       <HierarchySectionCard
         level="campaign"
         title={isEn ? 'Detailed Breakdown (Campaigns)' : 'التحليل المفصّل (حملات)'}
@@ -1042,7 +1145,6 @@ export const CampaignsTable: React.FC<CampaignsTableProps> = ({
         }}
       />
 
-      {/* 2. Ad Sets */}
       <HierarchySectionCard
         level="adGroup"
         title={isEn ? 'Detailed Breakdown (Ad Sets)' : 'التحليل المفصّل (مجموعات إعلانية)'}
@@ -1060,7 +1162,6 @@ export const CampaignsTable: React.FC<CampaignsTableProps> = ({
         }}
       />
 
-      {/* 3. Ads */}
       <HierarchySectionCard
         level="ad"
         title={isEn ? 'Detailed Breakdown (Ads)' : 'التحليل المفصّل (إعلانات)'}
