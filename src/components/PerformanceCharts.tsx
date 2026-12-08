@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import type { CampaignData, DailyBreakdownItem } from '../types/campaign';
-import { Activity } from 'lucide-react';
+import { Activity, ChevronDown, Calendar, Layers } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { Icon3D } from './Icons3D';
 
 interface PerformanceChartsProps {
   campaigns: CampaignData[];
@@ -48,7 +47,7 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
     return campaigns.slice(0, 14).map((c) => {
       const periodLabel =
         c.startDate && c.endDate && c.startDate !== c.endDate
-          ? `${c.startDate.slice(5)}↔${c.endDate.slice(5)}`
+          ? `${c.startDate.slice(5)} ↔ ${c.endDate.slice(5)}`
           : c.date;
       const displayTitle = c.adName ? `${c.adName}` : c.campaignName;
 
@@ -82,31 +81,88 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
       : timelineData[timelineData.length - 1] || null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-5 space-y-4 shadow-sm">
-      {/* Chart Header & Mode Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 dark:border-slate-800/80 pb-3">
+    <div className="rounded-2xl border border-[#E5E7EB] dark:border-[#1F2937] bg-white dark:bg-[#111827] p-4 sm:p-6 space-y-5 shadow-xs">
+      {/* Header & Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#E5E7EB] dark:border-[#1F2937] pb-4">
         <div className="flex items-center gap-3">
-          <Icon3D icon={Activity} variant="indigo" size="md" />
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-            {isEn
-              ? 'Visual Performance & Time-Series Analytics'
-              : 'تحليلات الأداء البصري والمسار الزمني (Performance Analytics)'}
-          </h3>
+          <span className="w-9 h-9 rounded-xl bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] flex items-center justify-center shrink-0 shadow-xs">
+            <Activity className="w-4 h-4" />
+          </span>
+          <div>
+            <h3 className="text-base sm:text-lg font-black text-[#111827] dark:text-[#F9FAFB] leading-snug">
+              {isEn
+                ? 'Visual Performance & Timeline'
+                : 'تحليلات الأداء البصري والمسار الزمني'}
+            </h3>
+            <p className="text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">
+              {isEn
+                ? 'Tap any bar to inspect daily spend, sales, and ROAS'
+                : 'اضغط على أي عمود لعرض تفاصيل الصرف والمبيعات والعائد بوضوح'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* MOBILE VIEW: Sleek Translucent Glass Dropdowns (No crowding, large comfortable touch targets) */}
+        <div className="grid grid-cols-1 gap-2.5 sm:hidden">
+          <div className="relative">
+            <Layers className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <select
+              aria-label={isEn ? 'Select chart view' : 'اختر نوع التحليل'}
+              value={chartMode}
+              onChange={(e) => setChartMode(e.target.value as 'timeline' | 'roas_cpa' | 'matrix')}
+              className="w-full appearance-none rounded-xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/75 dark:bg-[#0B0F17]/75 backdrop-blur-md ps-10 pe-10 py-3 text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+            >
+              <option value="timeline">
+                {isEn ? '📊 Spend vs Sales' : '📊 المصروف مقابل المبيعات'}
+              </option>
+              <option value="roas_cpa">
+                {isEn ? '📈 ROAS Trend' : '📈 مسار العائد على الإنفاق (ROAS)'}
+              </option>
+              <option value="matrix">
+                {isEn ? '⚡ Efficiency Matrix' : '⚡ مصفوفة الكفاءة (الرابحة والمتعثرة)'}
+              </option>
+            </select>
+            <ChevronDown className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
           {chartMode !== 'matrix' && (
-            <div className="flex items-center bg-slate-100 dark:bg-slate-950/70 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px]">
+            <div className="relative">
+              <Calendar className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <select
+                aria-label={isEn ? 'Select grouping' : 'اختر طريقة العرض'}
+                value={effectiveGranularity}
+                onChange={(e) => {
+                  setGranularity(e.target.value as 'daily' | 'campaign');
+                  setActiveIndex(null);
+                }}
+                className="w-full appearance-none rounded-xl border border-[#E5E7EB]/90 dark:border-white/15 bg-white/75 dark:bg-[#0B0F17]/75 backdrop-blur-md ps-10 pe-10 py-3 text-sm font-bold text-[#111827] dark:text-[#F9FAFB] shadow-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              >
+                <option value="daily">
+                  {isEn ? '📅 Day-by-Day View' : '📅 عرض يوم بيوم'}
+                </option>
+                <option value="campaign">
+                  {isEn ? '🎯 By Campaign View' : '🎯 عرض حسب الحملة'}
+                </option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute end-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          )}
+        </div>
+
+        {/* DESKTOP / TABLET VIEW: Brand-Aligned Pill Controls */}
+        <div className="hidden sm:flex flex-wrap items-center gap-2.5">
+          {chartMode !== 'matrix' && (
+            <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
               <button
                 type="button"
                 onClick={() => {
                   setGranularity('daily');
                   setActiveIndex(null);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   effectiveGranularity === 'daily'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
                 }`}
               >
                 {isEn ? 'Day-by-Day' : 'يوم بيوم'}
@@ -117,10 +173,10 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                   setGranularity('campaign');
                   setActiveIndex(null);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   effectiveGranularity === 'campaign'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
                 }`}
               >
                 {isEn ? 'By Campaign' : 'حسب الحملة'}
@@ -128,26 +184,25 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             </div>
           )}
 
-          {/* Mobile-friendly scrollable mode switcher */}
-          <div className="flex items-center overflow-x-auto max-w-full bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs">
+          <div className="flex items-center bg-[#F9FAFB] dark:bg-[#0B0F17] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#1F2937] text-xs">
             <button
               type="button"
               onClick={() => setChartMode('timeline')}
-              className={`px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'timeline'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
               }`}
             >
-              {isEn ? 'Spend vs Revenue' : 'المصروف مقابل المبيعات'}
+              {isEn ? 'Spend vs Sales' : 'المصروف مقابل المبيعات'}
             </button>
             <button
               type="button"
               onClick={() => setChartMode('roas_cpa')}
-              className={`px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'roas_cpa'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
               }`}
             >
               {isEn ? 'ROAS Trend' : 'مسار العائد (ROAS)'}
@@ -155,10 +210,10 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
             <button
               type="button"
               onClick={() => setChartMode('matrix')}
-              className={`px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg font-bold whitespace-nowrap transition-all cursor-pointer ${
                 chartMode === 'matrix'
-                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] shadow-xs'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F9FAFB]'
               }`}
             >
               {isEn ? 'Efficiency Matrix' : 'مصفوفة الكفاءة'}
@@ -167,57 +222,77 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
         </div>
       </div>
 
-      {/* Zero-Clipping Interactive Inspector Bar (Works seamlessly on Touch & Hover) */}
+      {/* Executive Readability Inspector Card (Spacious & High-Contrast on Mobile) */}
       {chartMode !== 'matrix' && inspectedItem && (
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-950/75 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-slate-900 dark:text-white truncate max-w-[200px] sm:max-w-xs">
+        <div className="rounded-2xl bg-[#F9FAFB] dark:bg-[#0B0F17] border border-[#E5E7EB] dark:border-[#1F2937] p-3.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
+            <span className="text-sm sm:text-base font-black text-[#111827] dark:text-[#F9FAFB] truncate">
               {inspectedItem.fullLabel}
             </span>
-            <span className="text-[11px] text-slate-500 font-mono">{inspectedItem.period}</span>
+            <span className="text-xs sm:text-sm font-semibold text-[#6B7280] dark:text-[#9CA3AF] shrink-0">
+              {inspectedItem.period}
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3 font-semibold tabular-nums">
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {isEn ? 'Spend:' : 'المصروف:'} {inspectedItem.spend.toLocaleString()} {currency}
-            </span>
-            <span className="text-emerald-600 dark:text-emerald-400">
-              {isEn ? 'Sales:' : 'المبيعات:'} {inspectedItem.revenue.toLocaleString()} {currency}
-            </span>
-            <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
-              ROAS: {inspectedItem.roas}x
-            </span>
+
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 tabular-nums">
+            <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] px-2.5 py-1.5 sm:border-0 sm:bg-transparent sm:p-0">
+              <span className="block sm:inline text-[11px] sm:text-sm text-[#6B7280] dark:text-[#9CA3AF] font-medium">
+                {isEn ? 'Spend: ' : 'المصروف: '}
+              </span>
+              <span className="text-sm sm:text-base font-black text-[#374151] dark:text-[#D1D5DB]">
+                {inspectedItem.spend.toLocaleString()} {currency}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-white dark:bg-[#111827] border border-[#E5E7EB] dark:border-[#1F2937] px-2.5 py-1.5 sm:border-0 sm:bg-transparent sm:p-0">
+              <span className="block sm:inline text-[11px] sm:text-sm text-[#6B7280] dark:text-[#9CA3AF] font-medium">
+                {isEn ? 'Sales: ' : 'المبيعات: '}
+              </span>
+              <span className="text-sm sm:text-base font-black text-emerald-600 dark:text-emerald-400">
+                {inspectedItem.revenue.toLocaleString()} {currency}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center justify-center">
+              <span className="sm:hidden text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
+                {isEn ? 'ROAS' : 'العائد'}
+              </span>
+              <span className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300">
+                ROAS: {inspectedItem.roas}x
+              </span>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODE 1: Spend vs Revenue Timeline */}
       {chartMode === 'timeline' && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-gradient-to-t from-indigo-600 to-indigo-400 inline-block" />
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
+            <div className="flex items-center gap-5">
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="w-3.5 h-3.5 rounded-sm bg-[#374151] dark:bg-[#9CA3AF] inline-block" />
                 {isEn ? `Spend (${currency})` : `المصروف (${currency})`}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-gradient-to-t from-emerald-600 to-emerald-400 inline-block" />
-                {isEn ? `Revenue (${currency})` : `المبيعات (${currency})`}
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="w-3.5 h-3.5 rounded-sm bg-emerald-500 inline-block" />
+                {isEn ? `Sales (${currency})` : `المبيعات (${currency})`}
               </span>
             </div>
-            <span className="tabular-nums">
+            <span className="font-semibold tabular-nums">
               {isEn ? 'Peak:' : 'القيمة القصوى:'} {maxSpendRevenue.toLocaleString()} {currency}
             </span>
           </div>
 
           {timelineData.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500">
+            <div className="py-12 text-center text-sm text-[#6B7280] dark:text-[#9CA3AF]">
               {isEn ? 'No time-series data available' : 'لا توجد بيانات زمنية للعرض'}
             </div>
           ) : (
             <div className="overflow-x-auto pb-1">
               <div
-                className="h-60 flex items-end gap-2 sm:gap-3 pt-4 pb-2 px-2 border-b border-slate-200 dark:border-slate-800"
-                style={{ minWidth: timelineData.length > 8 ? `${timelineData.length * 44}px` : '100%' }}
+                className="h-64 flex items-end gap-2.5 sm:gap-3.5 pt-4 pb-2 px-2 border-b border-[#E5E7EB] dark:border-[#1F2937]"
+                style={{ minWidth: timelineData.length > 7 ? `${timelineData.length * 52}px` : '100%' }}
               >
                 {timelineData.map((item, idx) => {
                   const spendHeight = Math.max(8, (item.spend / maxSpendRevenue) * 100);
@@ -230,21 +305,29 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                       key={idx}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => setActiveIndex(idx)}
-                      className={`flex-1 min-w-[34px] flex flex-col items-center h-full justify-end rounded-lg px-0.5 transition-colors cursor-pointer ${
-                        isSelected ? 'bg-indigo-500/10 ring-1 ring-indigo-500/30' : 'hover:bg-slate-100/60 dark:hover:bg-slate-800/40'
+                      className={`flex-1 min-w-[44px] flex flex-col items-center h-full justify-end rounded-xl px-1 transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#111827]/[0.04] dark:bg-white/[0.06] ring-1 ring-[#111827]/20 dark:ring-white/25'
+                          : 'hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/60'
                       }`}
                     >
-                      <div className="w-full flex items-end justify-center gap-1 h-44">
+                      <div className="w-full flex items-end justify-center gap-1.5 h-44">
                         <div
                           style={{ height: `${spendHeight}%` }}
-                          className="w-1/2 max-w-[18px] bg-gradient-to-t from-indigo-600 to-indigo-400 rounded-t-md shadow-sm transition-all"
+                          className="w-1/2 max-w-[18px] bg-[#374151] dark:bg-[#9CA3AF] rounded-t-md transition-all"
                         />
                         <div
                           style={{ height: `${revHeight}%` }}
-                          className="w-1/2 max-w-[18px] bg-gradient-to-t from-emerald-600 to-emerald-400 rounded-t-md shadow-sm transition-all"
+                          className="w-1/2 max-w-[18px] bg-emerald-500 rounded-t-md transition-all"
                         />
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-2 truncate w-full text-center font-mono">
+                      <span
+                        className={`text-xs mt-2.5 truncate w-full text-center font-mono ${
+                          isSelected
+                            ? 'font-black text-[#111827] dark:text-[#F9FAFB]'
+                            : 'font-semibold text-[#6B7280] dark:text-[#9CA3AF]'
+                        }`}
+                      >
                         {item.label}
                       </span>
                     </button>
@@ -258,28 +341,28 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
 
       {/* MODE 2: ROAS Progression */}
       {chartMode === 'roas_cpa' && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#6B7280] dark:text-[#9CA3AF]">
             <span>
               {isEn
                 ? 'ROAS Progression (Profitability Threshold = 2.5x)'
-                : 'مقارنة عائد الإنفاق الإعلاني (ROAS) — حد الربحية الآمن = 2.5x'}
+                : 'مسار عائد الإنفاق (ROAS) — حد الربحية الآمن = 2.5x'}
             </span>
-            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+            <span className="text-emerald-600 dark:text-emerald-400 font-bold">
               {isEn ? 'Target > 2.5x' : 'المستهدف > 2.5x'}
             </span>
           </div>
 
           <div className="overflow-x-auto pb-1">
             <div
-              className="h-60 flex items-end gap-2 sm:gap-3 pt-4 pb-2 px-2 border-b border-slate-200 dark:border-slate-800 relative"
-              style={{ minWidth: timelineData.length > 8 ? `${timelineData.length * 44}px` : '100%' }}
+              className="h-64 flex items-end gap-2.5 sm:gap-3.5 pt-4 pb-2 px-2 border-b border-[#E5E7EB] dark:border-[#1F2937] relative"
+              style={{ minWidth: timelineData.length > 7 ? `${timelineData.length * 52}px` : '100%' }}
             >
               {timelineData.map((item, idx) => {
                 const clampedRoas = Math.min(item.roas, maxRoasScale);
                 const roasHeight = Math.max(10, (clampedRoas / maxRoasScale) * 100);
-                const isWinner = item.roas >= 4;
-                const isGood = item.roas >= 2.5 && item.roas < 4;
+                const isWinner = item.roas >= 3.0;
+                const isWatch = item.roas >= 1.5 && item.roas < 3.0;
                 const isSelected = activeIndex === idx;
 
                 return (
@@ -288,24 +371,32 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
                     key={idx}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => setActiveIndex(idx)}
-                    className={`flex-1 min-w-[34px] flex flex-col items-center h-full justify-end rounded-lg px-0.5 cursor-pointer ${
-                      isSelected ? 'bg-indigo-500/10 ring-1 ring-indigo-500/30' : ''
+                    className={`flex-1 min-w-[44px] flex flex-col items-center h-full justify-end rounded-xl px-1 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#111827]/[0.04] dark:bg-white/[0.06] ring-1 ring-[#111827]/20 dark:ring-white/25'
+                        : 'hover:bg-[#F9FAFB] dark:hover:bg-[#0B0F17]/60'
                     }`}
                   >
-                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200 mb-1 tabular-nums">
+                    <span className="text-xs font-black text-[#111827] dark:text-[#F9FAFB] mb-1.5 tabular-nums">
                       {item.roas}x
                     </span>
                     <div
                       style={{ height: `${roasHeight}%` }}
-                      className={`w-full max-w-[26px] rounded-t-md shadow-sm transition-all ${
+                      className={`w-full max-w-[26px] rounded-t-md transition-all ${
                         isWinner
-                          ? 'bg-gradient-to-t from-emerald-600 to-teal-400'
-                          : isGood
-                          ? 'bg-gradient-to-t from-indigo-600 to-violet-400'
-                          : 'bg-gradient-to-t from-rose-600 to-amber-500'
+                          ? 'bg-emerald-500'
+                          : isWatch
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500'
                       }`}
                     />
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-2 truncate w-full text-center font-mono">
+                    <span
+                      className={`text-xs mt-2.5 truncate w-full text-center font-mono ${
+                        isSelected
+                          ? 'font-black text-[#111827] dark:text-[#F9FAFB]'
+                          : 'font-semibold text-[#6B7280] dark:text-[#9CA3AF]'
+                      }`}
+                    >
                       {item.label}
                     </span>
                   </button>
@@ -318,36 +409,48 @@ export const PerformanceCharts: React.FC<PerformanceChartsProps> = ({
 
       {/* MODE 3: Efficiency Matrix */}
       {chartMode === 'matrix' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-          <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 p-3.5">
-            <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/30 p-4">
+            <h4 className="text-sm font-black text-emerald-700 dark:text-emerald-400 mb-3">
               {isEn ? '⭐ Top Scaling Winners (ROAS ≥ 4x)' : '⭐ إعلانات رابحة بامتياز (ROAS ≥ 4x — جاهزة للتوسع)'}
             </h4>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {campaigns
                 .filter((c) => c.roas >= 4)
                 .slice(0, 5)
                 .map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-2 text-xs bg-white dark:bg-slate-900/70 border border-emerald-200/70 dark:border-slate-800 px-2.5 py-1.5 rounded-lg">
-                    <span className="truncate">{c.adName || c.campaignName}</span>
-                    <span className="font-bold text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">{c.roas}x ROAS</span>
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 text-sm bg-white dark:bg-[#0B0F17] border border-emerald-200/80 dark:border-[#1F2937] px-3 py-2.5 rounded-xl"
+                  >
+                    <span className="font-semibold text-[#111827] dark:text-[#F9FAFB] truncate">
+                      {c.adName || c.campaignName}
+                    </span>
+                    <span className="font-black text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
+                      {c.roas}x ROAS
+                    </span>
                   </div>
                 ))}
             </div>
           </div>
 
-          <div className="rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 p-3.5">
-            <h4 className="text-xs font-bold text-rose-700 dark:text-rose-400 mb-2">
+          <div className="rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-500/30 p-4">
+            <h4 className="text-sm font-black text-rose-700 dark:text-rose-400 mb-3">
               {isEn ? '🛑 High Spend / Low ROAS (< 2x)' : '🛑 أعلى صرف مع عائد منخفض (< 2x)'}
             </h4>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {campaigns
                 .filter((c) => c.roas < 2 && c.spend > 0)
                 .slice(0, 5)
                 .map((c) => (
-                  <div key={c.id} className="flex items-center justify-between gap-2 text-xs bg-white dark:bg-slate-900/70 border border-rose-200/70 dark:border-slate-800 px-2.5 py-1.5 rounded-lg">
-                    <span className="truncate text-rose-700 dark:text-rose-300">{c.adName || c.campaignName}</span>
-                    <span className="font-bold text-rose-700 dark:text-rose-400 shrink-0 tabular-nums">
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 text-sm bg-white dark:bg-[#0B0F17] border border-rose-200/80 dark:border-[#1F2937] px-3 py-2.5 rounded-xl"
+                  >
+                    <span className="font-semibold text-rose-700 dark:text-rose-300 truncate">
+                      {c.adName || c.campaignName}
+                    </span>
+                    <span className="font-black text-rose-700 dark:text-rose-400 shrink-0 tabular-nums">
                       {c.roas}x ({c.spend} {currency})
                     </span>
                   </div>
