@@ -214,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB] dark:border-[#1F2937] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
+    <header className="sticky top-0 inset-x-0 z-50 w-full border-b border-[#E5E7EB] dark:border-[#1F2937] bg-white/85 dark:bg-[#111827]/85 backdrop-blur-xl no-print transition-colors shadow-[0_2px_12px_rgba(17,24,39,0.06)]">
       {/* Architectural Top Accent Bar */}
       <div className="h-[2px] w-full bg-[#111827] dark:bg-[#F9FAFB]" />
 
@@ -254,11 +254,11 @@ export const Header: React.FC<HeaderProps> = ({
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-[#111827] dark:text-[#F9FAFB] truncate">
                   {brandName || 'ROAS Pulse'}
                 </h1>
-                <span className="hidden sm:inline-flex items-center h-5 text-[10px] px-2 rounded-md font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap shrink-0">
+                <span className="hidden sm:inline-flex items-center h-5 text-[11px] px-2 rounded-md font-bold bg-[#F3F4F6] dark:bg-[#1F2937] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151] whitespace-nowrap shrink-0">
                   {isEn ? 'Executive Analytics' : 'ذكاء الأداء الإعلاني'}
                 </span>
               </div>
-              <p className="hidden sm:block text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate">
+              <p className="hidden sm:block text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">
                 {isEn
                   ? 'ROAS & CPA Executive Dashboard (Snapchat • TikTok • Meta • Google)'
                   : 'لوحة تحليلات العائد وثمن البيعة (سناب شات • تيك توك • ميتا • جوجل)'}
@@ -281,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={handleThemeClick}
               aria-label={isEn ? 'Toggle Theme' : 'تبديل المظهر'}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#F9FAFB] dark:bg-[#1F2937] text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-colors cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 backdrop-blur-md text-[#374151] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] transition-colors cursor-pointer"
             >
               {effectiveDark ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -294,10 +294,10 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => setMobileToolsOpen((v) => !v)}
               aria-expanded={mobileToolsOpen}
-              className={`h-9 inline-flex items-center justify-center gap-1 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+              className={`h-9 inline-flex items-center justify-center gap-1 px-3 rounded-xl text-xs font-bold border backdrop-blur-md transition-colors cursor-pointer ${
                 mobileToolsOpen
                   ? 'bg-[#111827] text-[#F9FAFB] border-[#111827] dark:bg-[#F9FAFB] dark:text-[#111827] dark:border-[#F9FAFB]'
-                  : 'bg-[#F9FAFB] dark:bg-[#1F2937] text-[#374151] dark:text-[#E5E7EB] border-[#D1D5DB] dark:border-[#374151]'
+                  : 'bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#374151] dark:text-[#E5E7EB] border-[#D1D5DB] dark:border-[#374151]'
               }`}
             >
               <span>{isEn ? 'Tools' : 'الأدوات'}</span>
@@ -463,16 +463,16 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile Expandable Tools Drawer */}
+        {/* Mobile Transparent Translucent Tools Dropdown Drawer */}
         {mobileToolsOpen && (
-          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#E5E7EB] dark:border-[#1F2937] space-y-2 text-xs">
-            <div className="h-10 flex items-center justify-between gap-2 bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3">
-              <span className="text-[#6B7280] dark:text-[#9CA3AF] flex items-center gap-1.5 shrink-0 font-semibold">
+          <div className="lg:hidden mt-2.5 pt-2.5 border-t border-[#E5E7EB]/80 dark:border-[#1F2937]/80 bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md rounded-2xl p-2.5 space-y-2.5 text-xs shadow-lg">
+            <div className="min-h-10 flex flex-wrap items-center justify-between gap-2 bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 py-1.5">
+              <span className="text-[#6B7280] dark:text-[#9CA3AF] flex items-center gap-1.5 shrink-0 font-bold text-xs">
                 <Calendar className="w-3.5 h-3.5 text-[#111827] dark:text-[#F9FAFB]" />
                 <span>{isEn ? 'Range:' : 'الفترة:'}</span>
               </span>
               {availableDates.length > 0 ? (
-                <div className="flex items-center gap-1.5 text-[#111827] dark:text-[#F9FAFB] text-[11px] font-bold tabular-nums">
+                <div className="flex items-center gap-1.5 text-[#111827] dark:text-[#F9FAFB] text-xs font-bold tabular-nums">
                   <input
                     type="date"
                     aria-label={isEn ? 'Start Date' : 'تاريخ البداية'}
@@ -490,14 +490,14 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                 </div>
               ) : (
-                <span className="text-[#6B7280] text-[11px]">
+                <span className="text-[#6B7280] text-xs">
                   {isEn ? 'Upload CSV first' : 'ارفع ملفاً أولاً'}
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="h-10 flex items-center justify-between bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3">
+              <div className="h-10 flex items-center justify-between bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 text-xs">
                 <span className="text-[#6B7280] dark:text-[#9CA3AF]">{isEn ? 'Currency:' : 'العملة:'}</span>
                 <select
                   aria-label={isEn ? 'Currency' : 'العملة المستخدمة'}
@@ -516,7 +516,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={toggleLang}
-                className="h-10 flex items-center justify-center gap-1.5 bg-[#F9FAFB] dark:bg-[#1F2937] border border-[#D1D5DB] dark:border-[#374151] rounded-xl px-3 font-bold text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 border border-[#D1D5DB]/80 dark:border-[#374151]/80 rounded-xl px-3 text-xs font-bold text-[#111827] dark:text-[#F9FAFB] cursor-pointer"
               >
                 <Globe className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'العربية' : 'English'}</span>
@@ -528,7 +528,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onOpenPrintReport();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#F9FAFB] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>{isEn ? 'Export PDF' : 'تصدير PDF'}</span>
@@ -541,7 +541,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMobileToolsOpen(false);
                     onOpenIntegrations();
                   }}
-                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#F9FAFB] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
                 >
                   <Link2 className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
                   <span>{isEn ? 'Gmail & Sheets' : 'ربط Gmail و Sheets'}</span>
@@ -555,7 +555,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setMobileToolsOpen(false);
                     onOpenCustomizer();
                   }}
-                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#F9FAFB] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                  className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5 text-[#374151] dark:text-[#D1D5DB]" />
                   <span>{isEn ? 'Brand & Logo' : 'تخصيص اللوجو'}</span>
@@ -568,7 +568,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onLoadDemo();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#F9FAFB] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'Demo Data' : 'عينة البيانات'}</span>
@@ -580,7 +580,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onDownloadSample();
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#F9FAFB] dark:bg-[#1F2937] text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB] dark:border-[#374151] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#F9FAFB]/85 dark:bg-[#1F2937]/85 text-[#111827] dark:text-[#F9FAFB] border border-[#D1D5DB]/80 dark:border-[#374151]/80 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-[#6B7280]" />
                 <span>{isEn ? 'CSV Template' : 'قالب CSV'}</span>
@@ -592,7 +592,7 @@ export const Header: React.FC<HeaderProps> = ({
                   setMobileToolsOpen(false);
                   onOpenAuthModal(user ? 'billing' : 'register');
                 }}
-                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] cursor-pointer"
+                className="h-10 flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-[#111827] dark:bg-[#F9FAFB] text-[#F9FAFB] dark:text-[#111827] cursor-pointer"
               >
                 <Crown className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
                 <span>
@@ -617,7 +617,7 @@ export const Header: React.FC<HeaderProps> = ({
                   key={p.id}
                   type="button"
                   onClick={() => onSelectPlatform(p.id)}
-                  className={`h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 text-[11px] sm:text-xs ${
+                  className={`h-8 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 text-xs ${
                     active
                       ? 'bg-[#111827] text-[#F9FAFB] dark:bg-[#F9FAFB] dark:text-[#111827] shadow-sm'
                       : 'bg-[#F9FAFB] dark:bg-[#1F2937] hover:bg-[#E5E7EB] dark:hover:bg-[#374151] text-[#374151] dark:text-[#D1D5DB] border border-[#D1D5DB] dark:border-[#374151]'
