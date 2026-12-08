@@ -529,11 +529,16 @@ app.post('/api/auth/register', authLimiter, async (req: Request, res: Response) 
       trial: calculateTrialStatus(result.user),
       clients,
     });
-  } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'تعذر إنشاء الحساب.' });
+} catch (err: any) {
+    console.error('Webhook ingest error:', err);
+    res.status(400).json({ error: err?.message || 'تعذر معالجة بيانات Webhook.' });
   }
 });
-
+  } catch (err: any) { // <-- هذا البلوك زائد ومكرر ويجب حذفه
+    console.error('Webhook ingest error:', err);
+    res.status(500).json({ error: 'تعذر معالجة بيانات Webhook.' });
+  }
+});
 app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body || {};
