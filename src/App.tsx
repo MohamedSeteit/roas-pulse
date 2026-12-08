@@ -1315,35 +1315,33 @@ function AppContent() {
 
   return (
     <div
-      className="min-h-screen bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] font-sans transition-colors duration-200 pb-24 sm:pb-0 text-sm sm:text-base"
+      className="min-h-screen overflow-x-clip bg-[#F9FAFB] dark:bg-[#0B0F17] text-[#111827] dark:text-[#F9FAFB] font-sans transition-colors duration-200 pb-24 sm:pb-0 text-sm sm:text-base"
       dir={isEn ? 'ltr' : 'rtl'}
     >
-<div className="no-print w-full">
-        <div className="sticky top-0 z-30 w-full">
-          <Header
-            onOpenUpload={() => setIsUploadModalOpen(true)}
-            onLoadDemo={handleLoadDemo}
-            onDownloadSample={handleDownloadSample}
-            onOpenPrintReport={() => setIsPrintModalOpen(true)}
-            onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
-            onOpenCustomizer={() => setIsCustomizerOpen(true)}
-            onOpenIntegrations={() => setIsIntegrationsOpen(true)}
-            themeMode={themeMode}
-            onToggleTheme={handleToggleTheme}
-            logoUrl={reportSettings.logoUrl}
-            selectedPlatform={selectedPlatform}
-            onSelectPlatform={setSelectedPlatform}
-            dateRange={dateRange}
-            onDateChange={setDateRange}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-            availableDates={availableDates}
-            brandName={reportSettings.brandName}
-            user={user}
-            trial={trial}
-          />
-        </div>
-  
+      <div className="no-print w-full">
+        <Header
+          onOpenUpload={() => setIsUploadModalOpen(true)}
+          onLoadDemo={handleLoadDemo}
+          onDownloadSample={handleDownloadSample}
+          onOpenPrintReport={() => setIsPrintModalOpen(true)}
+          onOpenAuthModal={(tab) => setAuthModalState({ open: true, tab: tab || 'register' })}
+          onOpenCustomizer={() => setIsCustomizerOpen(true)}
+          onOpenIntegrations={() => setIsIntegrationsOpen(true)}
+          themeMode={themeMode}
+          onToggleTheme={handleToggleTheme}
+          logoUrl={reportSettings.logoUrl}
+          selectedPlatform={selectedPlatform}
+          onSelectPlatform={setSelectedPlatform}
+          dateRange={dateRange}
+          onDateChange={setDateRange}
+          currency={currency}
+          onCurrencyChange={setCurrency}
+          availableDates={availableDates}
+          brandName={reportSettings.brandName}
+          user={user}
+          trial={trial}
+        />
+
         {statusToast && (
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3">
             <div
